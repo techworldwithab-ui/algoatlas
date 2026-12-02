@@ -575,7 +575,7 @@ function labExample(key){
   const example=labExamples[key];
   if(!example)return '';
   const [input,result,reason]=example;
-  return '<div class="lab-example"><h3>Worked example</h3><dl><div><dt>Input</dt><dd>'+esc(input)+'</dd></div><div><dt>Result</dt><dd>'+esc(result)+'</dd></div></dl><p>'+esc(reason)+'</p></div>';
+  return '<div class="lab-example"><h3>Try the example</h3><p>'+esc(input)+'</p>'+prediction('What result do you expect?',result+'. '+reason)+'</div>';
 }
 
 function patternGuide(key) {

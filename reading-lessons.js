@@ -485,7 +485,7 @@ function readingArticle(p, lesson) {
     '<section id="reading-example" class="reading-section" tabindex="-1"><h2>Walk through the example</h2><ol class="reading-walk">'+
     walk.map(([before,decision,after])=>'<li><div><strong>Before</strong><p>'+esc(before)+'</p></div><div><strong>Decision</strong><p>'+esc(decision)+'</p></div><div><strong>After</strong><p>'+esc(after)+'</p></div></li>').join('')+
     '</ol><h3>Why it works</h3><p>'+esc(proof)+'</p><p><a href="#lab/'+lab+'">Open the interactive lab</a></p></section>'+
-    '<section id="reading-code" class="reading-section" tabindex="-1"><h2>C++17 solution</h2>'+codeBlock(p.solution.code)+
+    '<section id="reading-code" class="reading-section" tabindex="-1"><h2>C++17 solution</h2>'+codeBlock(p.solution.code)+prediction(...p.solution.prediction)+
     '<div class="reading-code-notes"><div><h3>Time and space</h3><p>'+esc(p.solution.cost)+'</p></div><div><h3>Edge case to test</h3><p>'+esc(edge)+'</p></div></div></section>'+
     '<section id="reading-practice" class="reading-section" tabindex="-1"><h2>What to practice next</h2><div class="reading-practice">'+
     practice.map(([id,reason],i)=>'<a class="lab-card" href="#problem/'+id+'"><span>'+practiceRoles[i]+'</span><strong>'+esc(byId.get(id).title)+'</strong><span>'+esc(reason)+'</span></a>').join('')+'</div></section>';

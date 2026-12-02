@@ -1,3 +1,105 @@
+const designChecks = {
+  "strategy": [
+    "If the shop introduces a weekend discount, which object should own its formula?",
+    "A new Discount implementation. Cart can call the same discount method whichever policy it receives."
+  ],
+  "factory-adapter": [
+    "If a legacy SMS provider changes its method signature, which class should absorb the change?",
+    "The SMS adapter translates the common channel request into the provider's call."
+  ],
+  "decorator": [
+    "Where can you add caramel without changing Coffee?",
+    "Wrap the current Drink in a caramel decorator. It asks the wrapped drink for its cost and adds its own charge."
+  ],
+  "observer": [
+    "If an audit listener is added, should publishing an order update need another branch?",
+    "No. Register the listener through the same subscription mechanism used by the existing listeners."
+  ],
+  "builder": [
+    "Why copy the builder's collection when building a request?",
+    "Later edits to the builder's collection could otherwise change an already built request."
+  ],
+  "tic-tac-toe": [
+    "Should playing on an occupied cell consume the player's turn?",
+    "No. Reject the move before changing either the board or the current player."
+  ],
+  "library": [
+    "What happens if someone returns another reader's copy?",
+    "Validate the active loan and borrower before freeing the copy. A failed return keeps the original loan."
+  ],
+  "parking": [
+    "Can an old ticket release a spot that has since been reassigned?",
+    "No. Only a currently active ticket can release its assigned spot."
+  ],
+  "filesystem": [
+    "How can a folder answer a size query when one child is itself a folder?",
+    "Ask each child for its size through the shared node interface. The child folder applies the same rule recursively."
+  ],
+  "undo": [
+    "Why must two edits have separate command histories?",
+    "Reversing the latest edit needs that execution's original state. Reusing mutable undo data could lose the earlier edit."
+  ],
+  "vending": [
+    "What happens to stock when a customer cancels before dispensing?",
+    "Refund or clear the customer's credit and selection. The unpurchased item stays in stock."
+  ],
+  "expenses": [
+    "After one person pays for everyone, what should all balances add up to?",
+    "Zero. The payer's credit equals the group's total debt."
+  ],
+  "logging": [
+    "What should a handler do when it cannot process an entry?",
+    "Forward it according to the chain's rule. The last handler needs an explicit outcome."
+  ],
+  "atm": [
+    "Why verify available notes as well as account funds before debiting?",
+    "A sufficient balance does not guarantee that the machine can dispense the requested cash."
+  ],
+  "elevator": [
+    "If the stop-selection policy changes, which responsibility moves?",
+    "The scheduling policy decides the next stop. The elevator still owns its own position and movement."
+  ],
+  "elevator-bank": [
+    "Once a dispatcher selects a car, should all cars queue the same hall call?",
+    "No. Assign it once. The selected car then schedules the stop with its own requests."
+  ],
+  "chess": [
+    "A rook can legally slide away from its king. What might still invalidate the move?",
+    "Moving the rook may expose its own king to attack. Test the resulting position and restore the board if unsafe."
+  ],
+  "race": [
+    "Two threads both read 0 before either writes. What can two increments leave behind?",
+    "1. Each thread can write back the same result. Guard the complete read-modify-write operation."
+  ],
+  "blocking-queue": [
+    "A consumer wakes, but another consumer takes the only item first. What must happen?",
+    "Recheck the queue under the lock and wait again if it is empty and still open."
+  ],
+  "semaphore": [
+    "A task acquires a permit and then throws. Where should it release the permit?",
+    "Release it in a finally block after a successful acquisition so the resource does not permanently lose capacity."
+  ],
+  "lru-cache": [
+    "Why does a successful cache read need coordination with an eviction?",
+    "Reading updates recency. The eviction decision and the recency order must see a consistent state."
+  ],
+  "seat-booking": [
+    "Two requests overlap on one seat. Can the losing request keep its other selected seats?",
+    "For an all-or-nothing booking, no. Check the whole selection before committing any reservation."
+  ],
+  "transfers": [
+    "What if two transfers request the same accounts in opposite directions?",
+    "Acquire account locks in one shared order, independent of transfer direction, to prevent circular waiting."
+  ],
+  "executor": [
+    "What should happen to a new submission after shutdown starts?",
+    "Reject it. Already accepted work follows the executor's shutdown and timeout rules."
+  ],
+  "rate-limit": [
+    "Two callers see one token. Which parts must run together?",
+    "Refill, check and consume under the same synchronization so only one request can spend the token."
+  ]
+};
 
 const lldLessons=[];
 const lldTracks=[
@@ -75,7 +177,7 @@ function lldPatternPage(id) {
     '<p class="lead">'+esc(selected?'Read the idea, then open an example to see the class diagram and working Java.':'Read what each idea solves, then follow it into a worked Java problem.')+'</p>'+
     '<div class="labgrid">'+patterns.map(pattern=>'<article class="card lld-pattern-card">'+
       (selected?'':'<h2>'+esc(pattern.title)+'</h2>')+'<p>'+esc(pattern.meaning)+'</p>'+
-      '<p class="small"><strong>Example</strong> '+esc(pattern.example)+'</p>'+
+      prediction('How would this look in a Java design?',pattern.example)+
       '<ul>'+pattern.lessons.map(id=>{const lesson=lldLessons.find(l=>l.id===id);return '<li><a href="#lld/'+id+'">'+esc(lesson.title)+'</a></li>';}).join('')+'</ul></article>').join('')+'</div>';
 }
 function lldPatternLinks(lesson) {
@@ -93,8 +195,8 @@ function lldPage(id) {
     '<p class="lead">'+esc(lesson.brief)+'</p><div class="tagline">'+lesson.patterns.map(s=>'<span class="pill worked">'+esc(s)+'</span>').join('')+'</div>'+
     lldPatternLinks(lesson)+'<h2>How to design it</h2><ol class="lld-steps">'+lesson.steps.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol>'+
     '<h2>Class diagram</h2>'+lldDiagram(lesson)+lldTimeline(id)+
-    '<h2>Runnable Java</h2><p>Save as <code>Main.java</code> and run <code>javac Main.java</code> followed by <code>java Main</code>.</p>'+
-    codeBlock(lesson.code,'Java 17 · Main.java')+'<details class="lld-output"><summary>Expected output</summary><pre>'+esc(lesson.result)+'</pre></details>'+
+    prediction(...designChecks[id])+'<h2>Runnable Java</h2><p>Save as <code>Main.java</code> and run <code>javac Main.java</code> followed by <code>java Main</code>.</p>'+
+    codeBlock(lesson.code,'Java 17 · Main.java')+'<details class="lld-output"><summary>Predict the Java output, then check</summary><pre>'+esc(lesson.result)+'</pre></details>'+
     '<div class="card"><h3>Try this in an interview</h3><p>'+esc(lesson.question)+'</p></div>'+
     '<button id="lldDone" aria-pressed="'+done+'">'+(done?'✓ Completed':'Mark complete')+'</button><p class="small" id="lldStatus" role="status"></p>'+
     '<div class="navfoot">'+(prev?'<a href="#lld/'+prev.id+'">Previous · '+esc(prev.title)+'</a>':'<a href="#lld">All lessons</a>')+
