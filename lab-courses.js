@@ -1,4 +1,296 @@
 
+const patternGuides = {
+  "burst": [
+    "Each time you pop a balloon, earn its value multiplied by the values of its two current neighbors. Use 1 when a neighbor is missing. Find the most coins you can earn by popping every balloon.",
+    "Pick the last balloon to pop inside a range. When it pops, the balloons at the two ends of the range are still there, so its neighbors are known.",
+    "Add the best score on its left, the best score on its right, and the coins from popping it last. Try every possible last balloon and keep the largest total. Solve short ranges first. An empty range earns zero.",
+    "For [3, 1, 5, 8], popping 1, then 5, then 3, then 8 earns 15 + 120 + 24 + 8 = 167."
+  ],
+  "dfs-cycle": [
+    "Given one-way edges, find whether you can follow a loop back to a vertex.",
+    "Start at any unvisited vertex. Mark it active while you explore its neighbors. Mark it finished when you return.",
+    "If an edge leads to an active vertex, you have found a loop. Continue from any vertices you have not visited yet."
+  ],
+  "multi-bfs": [
+    "For each open square, find the fewest steps to any starting square. You can move up, down, left, or right around walls.",
+    "Put all starting squares in one queue at distance zero.",
+    "Take squares from the front. Give each open, unvisited neighbor a distance one larger and add it to the back."
+  ],
+  "shortest-paths": [
+    "Find the cheapest route from one starting vertex to every other vertex. The cost of a route is the sum of its edge weights.",
+    "Use BFS if every edge costs 1. For costs 0 and 1, put free moves at the front of the queue and cost-1 moves at the back.",
+    "Use Dijkstra for other nonnegative weights and always take the cheapest pending route. With negative weights, use Bellman–Ford to retry every edge. An improvement after V − 1 passes reveals a reachable negative cycle."
+  ],
+  "bridges": [
+    "Find the edges and vertices whose removal would split a connected part of the graph.",
+    "Use DFS to record when each vertex is first reached. For each branch, track the earliest vertex it can reach without using its parent edge.",
+    "If a child branch cannot reach the parent or anything earlier, its parent edge is a bridge. If it cannot reach anything earlier than the parent, removing that nonroot parent cuts the branch off. A DFS root is a cut vertex when it has at least two DFS children."
+  ],
+  "scc": [
+    "Group directed vertices so everyone in a group can reach everyone else in that group.",
+    "Run DFS and record each vertex when you finish exploring it.",
+    "Reverse every edge. Start new searches in reverse finish order. Each search through still-unassigned vertices gives one group."
+  ],
+  "euler-path": [
+    "Find a directed walk that uses every edge exactly once. Visiting the same vertex more than once is allowed.",
+    "Check how many edges enter and leave each vertex. If one vertex has one extra outgoing edge, start there. For a circuit, start at any vertex with an edge.",
+    "Follow and remove unused outgoing edges. At a dead end, write down that vertex and back up. Reverse what you wrote, and check that you used every edge."
+  ],
+  "trie": [
+    "Store words so words with the same beginning share the same path. Then check a word, a prefix, or a query containing dots.",
+    "Insert one letter at a time and mark the last node as the end of a word.",
+    "Follow the query letters from the root. For a dot, try each child. Exact search needs the end marker. Prefix search only needs the path to exist."
+  ],
+  "word-search-trie": [
+    "Find dictionary words by moving between neighboring cells. You may use a cell once per word.",
+    "Put the dictionary in a trie. Start a search from each board cell and follow trie edges as you add letters.",
+    "Stop when the trie has no matching next letter. Record words at marked ends, and unmark each cell as you back up so other paths can use it."
+  ],
+  "z": [
+    "For every position in a string, count how many characters from there match the beginning of the string.",
+    "Keep the rightmost range you already know matches the prefix. If the current position is inside it, reuse the earlier match length up to that range’s edge.",
+    "Compare more characters only if the match can extend. Save the length and update the range if the match reaches farther."
+  ],
+  "aho": [
+    "Find occurrences of several words in one text scan, including matches that overlap.",
+    "Build a trie of the words. For each node, find the longest shorter ending that is also a trie path and store a link to it.",
+    "Read the text one letter at a time. If an edge is missing, follow those fallback links. Report every dictionary word ending at the current position."
+  ],
+  "knapsack-variants": [
+    "Fill a bag with the most valuable combination of items that fits its weight limit. With 0/1 you may take each item once, with bounded you have limited stock, and with unbounded you may reuse each item.",
+    "Keep the best value for every capacity. At each capacity compare leaving the item out with taking it and using the best value for the space left over.",
+    "Sweep from larger to smaller for 0/1 so an item cannot count twice. Sweep from smaller to larger when reuse is allowed. For bounded stock, divide the copies into bundles and treat each bundle as a 0/1 choice."
+  ],
+  "grid-dp": [
+    "Move right or down through a grid. Depending on the mode, count ways past blocked squares or find the path with the lowest total cost.",
+    "Fill the table from top left to bottom right so the cell above and the cell to the left are ready.",
+    "For path counts, add the two earlier counts and give blocked cells zero. For cost, take the cheaper earlier path and add the current cell’s cost."
+  ],
+  "lcs-table": [
+    "Find the longest sequence that appears in both strings in the same order. You may skip letters.",
+    "Make a table for pairs of starting portions of the strings. When their last letters match, take the diagonal value plus one. Otherwise take the larger value above or to the left.",
+    "Walk backward from the last cell. Keep each matching letter and reverse the letters you collected."
+  ],
+  "assignment": [
+    "Assign one job to each worker so every job is used once and the total cost is as small as possible.",
+    "Give each job one bit. A set bit means that job is taken. The number of set bits tells you which worker to assign next.",
+    "Try every untaken job. Set its bit and update the new state if this assignment is cheaper. Read the answer when every bit is set."
+  ],
+  "mono-deque": [
+    "Find the largest value in every window of k consecutive items.",
+    "Keep candidate indices in a queue whose values decrease from front to back. Remove the front when it leaves the window.",
+    "Remove smaller or equal values from the back when a newer value arrives. The front is the maximum once the window is full."
+  ],
+  "answer-search": [
+    "Find the smallest ship capacity that delivers all packages within a deadline, in the original package order.",
+    "Try a capacity by loading as many packages as fit each day. If it works, every larger capacity also works.",
+    "Binary-search between the heaviest package and the sum of all weights. Keep looking lower when a capacity works."
+  ],
+  "difference-array": [
+    "Add values across many ranges, then build the final array.",
+    "For each update, add the change at the left end and subtract it just after the right end.",
+    "Scan from left to right with a running sum. The running sum tells you the total change at that position."
+  ],
+  "window-cover": [
+    "Find the shortest part of a string containing every required letter, including repeated copies.",
+    "Move the right end until the window has all the required copies.",
+    "Record its size, then move the left end until a required copy goes missing. Keep the shortest valid window you see."
+  ],
+  "tree-traversals": [
+    "Read every node in a binary tree in one of three orders.",
+    "Visit the left child before the right child. The difference is when you record the current node.",
+    "Record it before both children for preorder, between them for inorder, or after both for postorder."
+  ],
+  "tree-returns": [
+    "Find the longest path in a tree, or find the lowest node that is an ancestor of two targets.",
+    "For the longest path, ask each child for its height. Add the two heights to check a path through the current node, but return just the taller side plus one.",
+    "For a common ancestor, return a target when you find it. A node that gets a result from both children is where their paths meet."
+  ],
+  "linked-pointers": [
+    "Reverse a linked list, or check whether a list loops and find where the loop begins.",
+    "To reverse it, save the next node before changing the current arrow. Point it backward, then move to the saved node.",
+    "To detect a loop, move one pointer one step and the other two. If they meet, reset one to the head and move both one step at a time. Their next meeting is the loop entrance."
+  ],
+  "backtrack-choices": [
+    "List all subsets or all orderings. Repeated values should not produce repeated answers.",
+    "Choose one value, explore what can follow it, then undo the choice before trying another.",
+    "For subsets, only choose from later positions. For orderings, choose any unused position. Sort first so you can skip equal choices at the same depth."
+  ],
+  "queens": [
+    "Place n queens on an n × n board so none can attack another.",
+    "Place one queen per row. Skip a square if an earlier queen already uses its column or either diagonal.",
+    "Continue to the next row after placing a queen. Remove it when you return so you can try the next square."
+  ],
+  "heap-top-k": [
+    "Keep only the k largest numbers as values arrive.",
+    "Push each value into a min-heap, which keeps the smallest of its stored values at the top.",
+    "If the heap grows past k, remove that smallest value. The k values left are the answer."
+  ],
+  "kway": [
+    "Combine several sorted lists into one sorted list.",
+    "Put the first value from each list into a min-heap and remember which list it came from.",
+    "Take the smallest value, add it to the output, and replace it with the next value from that same list."
+  ],
+  "median-heaps": [
+    "Find the middle value after each number is added. If there are two middle values, average them.",
+    "Keep the lower half in a max-heap and the upper half in a min-heap. Their tops are the values closest to the middle.",
+    "Move a top value across when the sizes get out of balance. Read one top when the number of values is odd and both tops when it is even."
+  ],
+  "interval-goals": [
+    "Find either the largest set of meetings that fit without overlap or the most meetings happening at once.",
+    "For a schedule, sort by finish time. Pick the earliest finish that does not overlap your last choice.",
+    "For overlap, scan start and end times in order. Process ends before starts at the same time, and record the highest number of active meetings."
+  ],
+  "fenwick-inversions": [
+    "Count pairs where a larger value appears before a smaller one.",
+    "Sort the distinct values and replace each value with its rank. Equal values share one rank.",
+    "Scan from right to left. Query how many ranks below the current one are already in the Fenwick tree, add that count, then insert the current rank."
+  ],
+  "lazy-sum": [
+    "Add a number to every value in a range, then ask for the sum of any range.",
+    "Store the sum for each tree segment. When an update covers the whole segment, change its sum and save the change for its children.",
+    "Pass a saved change to the children only when a later operation needs to visit part of that segment."
+  ],
+  "sparse-min": [
+    "Answer repeated minimum queries on an array that stays fixed.",
+    "Precompute the minimum for every power-of-two block, starting with blocks of length one.",
+    "Cover the query with two equal-sized blocks that fit at its ends. They may overlap because repeating a value does not change the minimum."
+  ],
+  "xor-cancel": [
+    "Find the one number that appears once when all other numbers appear twice.",
+    "Start with zero and XOR each number into one running value.",
+    "Identical pairs cancel because x XOR x is zero. The unpaired number is what remains."
+  ],
+  "subset-mask": [
+    "List every way to choose a group of positions from an array.",
+    "Use one bit for each position. A 1 means keep it, and a 0 means leave it out.",
+    "Count through every mask from zero to 2ⁿ − 1 and read the chosen positions from each mask."
+  ],
+  "sieve": [
+    "List all prime numbers up to a limit.",
+    "Start with every number from 2 marked as a candidate. Take the next unmarked number as a prime.",
+    "Cross out its multiples starting at its square because smaller multiples already had a smaller factor."
+  ],
+  "binary-power": [
+    "Compute a power quickly, keeping only the remainder after division by a modulus.",
+    "Start with result 1 modulo the modulus. If the current exponent is odd, multiply the result by the current base.",
+    "Square the base and halve the exponent at each step. Reduce each product modulo the modulus and stop when the exponent reaches zero."
+  ],
+  "pair": [
+    "Find two different positions in a sorted array whose values add to the target.",
+    "Start at the two ends and add those values.",
+    "If the sum is too small, move the left end right. If it is too large, move the right end left."
+  ],
+  "partition": [
+    "Rearrange an array of zeros, ones, and twos into sorted order in one pass.",
+    "Keep zeros on the left, twos on the right, and scan the unknown region.",
+    "Swap a zero into the left side or a two into the right side. Recheck the value swapped in from the right because it has not been examined yet."
+  ],
+  "window": [
+    "Find the length of the longest substring with no repeated character.",
+    "Move the right end to include one character. Count how often each character occurs in the window.",
+    "If the new character repeats, move the left end until only one copy remains. Record the largest valid window."
+  ],
+  "prefix": [
+    "Count contiguous ranges whose values add up to a target, even when the array has negative values.",
+    "Keep a running sum and count how often each earlier running sum appeared. Start with one zero for the empty prefix.",
+    "After adding the next value, look up running sum minus target. Each matching earlier sum gives one range ending here."
+  ],
+  "stack": [
+    "For each value, find the first strictly larger value to its right.",
+    "Scan left to right and keep indices whose answer is still unknown in a stack.",
+    "When the new value is bigger than the value at the top, pop that index and record its answer. Repeat, then push the new index."
+  ],
+  "binary": [
+    "Find a target value in a sorted array.",
+    "Compare the target with the middle value of the remaining range.",
+    "If it is smaller, keep the left half. If larger, keep the right half. Stop when you find it or the range is empty."
+  ],
+  "intervals": [
+    "Combine overlapping closed intervals so the result contains disjoint ranges.",
+    "Sort intervals by their start. Keep a list of ranges already merged.",
+    "If the next interval starts at or before the last range’s end, extend that end when necessary. Otherwise start a new range."
+  ],
+  "topo": [
+    "Order tasks so each prerequisite comes before the task that needs it.",
+    "Count each task’s incoming prerequisite edges. Put tasks with zero prerequisites in a queue.",
+    "Take one task, remove its outgoing edges, and queue any task that now has zero left. If tasks remain blocked at the end, there is a cycle."
+  ],
+  "bfs": [
+    "Find the fewest edges needed to reach each vertex in an unweighted graph.",
+    "Put the start in a queue at distance zero. Take vertices from the front and check their neighbors.",
+    "When you first see a neighbor, set its distance and add it to the back. Mark it immediately so it enters the queue only once."
+  ],
+  "dsu": [
+    "Track which vertices belong to the same group as connections are added.",
+    "Each group has a representative. Follow parent links to find it and shorten those links on the way back.",
+    "When connecting two different groups, attach the smaller group’s representative to the larger group’s representative."
+  ],
+  "dijkstra": [
+    "Find the cheapest path to each vertex when every edge has a nonnegative cost.",
+    "Start at cost zero and use a min-heap to take the cheapest pending route.",
+    "Try each outgoing edge. Save and queue a new cost only if it improves the old one. Skip queued entries that have been replaced by a cheaper route."
+  ],
+  "kruskal": [
+    "Connect all vertices of an undirected graph as cheaply as possible without forming a cycle.",
+    "Sort edges from cheapest to most expensive. Start with each vertex in its own group.",
+    "Accept an edge only if it joins two different groups, then merge them. If several groups remain, the graph is disconnected."
+  ],
+  "color": [
+    "Check whether every edge can connect two vertices of different colors.",
+    "Choose any uncolored vertex and color it. Use BFS to assign the opposite color to each new neighbor.",
+    "If two neighbors already have the same color, the coloring is impossible. Start again wherever an unvisited component remains."
+  ],
+  "kmp": [
+    "Find every position where a pattern begins in a text, including overlapping matches.",
+    "For each prefix of the pattern, record the longest proper starting part that also appears at its end.",
+    "If a character mismatches, reuse that shorter match and retry the same text character. After a full match, fall back the same way to catch overlaps."
+  ],
+  "heap-sort": [
+    "Sort values by repeatedly moving their largest remaining value to the end.",
+    "Build a max-heap so the largest value is at the root.",
+    "Swap the root with the last unsorted value. Shrink the heap and move the new root down until the heap property is restored."
+  ],
+  "sudoku": [
+    "Check whether a partly filled Sudoku board repeats a digit in any row, column, or 3 × 3 box.",
+    "Visit the cells in groups of 3 × 3 and ignore blanks.",
+    "Remember which digits each row, column, and box has seen. If a digit is already present in any of its three groups, the board is invalid."
+  ],
+  "kadane": [
+    "Find the largest sum of a nonempty contiguous range.",
+    "At each value, choose between adding it to the best range ending just before it and starting fresh at that value.",
+    "Keep the biggest ending sum you see. Start with the first element so arrays of all-negative numbers work too."
+  ],
+  "lis": [
+    "Find the length of the longest strictly increasing sequence you can form by skipping elements.",
+    "For every possible length, track the smallest last value seen so far.",
+    "Use binary search to replace the first last value that is at least the new value. If none exists, extend to a new length."
+  ],
+  "knapsack": [
+    "Choose items with the highest total value without exceeding a weight limit. You may take each item once.",
+    "Keep the best value for every capacity. For each item, compare skipping it with taking it and using the best value for the leftover capacity.",
+    "For each item, visit capacities from large to small so an update cannot reuse that same item."
+  ],
+  "segment": [
+    "Update one array value and find the sum of a range without scanning the whole range.",
+    "Build a binary tree of range sums. After changing a value, recompute the sums on its path back to the root.",
+    "For a range query, use a node’s saved sum if its whole interval is inside the query. Skip disjoint nodes and split partial overlaps."
+  ],
+  "fenwick": [
+    "Support point additions and range sums on a changing array.",
+    "Use a Fenwick tree whose entries store sums of short blocks ending at specific positions. An update jumps forward through the blocks that include the changed position.",
+    "A prefix query jumps backward and adds the blocks it passes. Subtract two prefix sums to get the desired range."
+  ]
+};
+function patternGuide(key) {
+  const guide = patternGuides[key];
+  if (!guide) return '';
+  const [goal, first, second, example] = guide;
+  return '<section class="pattern-guide" aria-label="How to solve"><h2>How to solve</h2>'+
+    '<p>'+esc(goal)+'</p>'+
+    '<ol><li>'+esc(first)+'</li><li>'+esc(second)+'</li></ol>'+
+    (example?'<p class="pattern-example"><strong>Example</strong> '+esc(example)+'</p>':'')+'</section>';
+}
 const studyLabs = [];
 function study(key, group, title, goal, rule, input, example, questions, run, cpp, cost, presets = []) {
   studyLabs.push({key,group,title,goal,rule,input,example,questions,run,cpp,cost,presets});
@@ -46,7 +338,7 @@ function studyPage(lab) {
   const values=lab.example.split(';');
   const formFields=inputs.map((label,i)=>'<label>'+esc(label)+'<input data-study-part maxlength="250" value="'+esc(values[i]||'')+'"></label>').join('');
   return '<div class="crumb"><a href="#labs">Interactive labs</a> / '+esc(trackNames[lab.group])+'</div><h1>'+esc(lab.title)+'</h1><p class="lead">'+esc(lab.goal)+'</p>'+
-    '<div class="note"><strong>Rule to watch</strong>'+esc(lab.rule)+'</div><div class="tools"><button id="studyJumpCode">Jump to C++</button></div>'+
+    (patternGuide(lab.key)||'<div class="note"><strong>Rule to watch</strong>'+esc(lab.rule)+'</div>')+'<div class="tools"><button id="studyJumpCode">Jump to C++</button></div>'+
     '<section class="diagram"><form id="studyForm"><div class="study-fields">'+formFields+'</div><div class="tools"><button class="primary">Run example</button></div>'+
     '<label for="studyPreset">Example preset</label> <select id="studyPreset">'+presets.map(([label],i)=>'<option value="'+i+'">'+esc(label)+'</option>').join('')+'</select></form>'+
     '<div class="controls study-controls"><button id="studyPrev">Previous</button><input type="range" id="studyStep" min="0" value="0" aria-label="Walkthrough step"><button id="studyNext">Next</button><span id="studyCounter" class="small"></span></div>'+
