@@ -282,14 +282,310 @@ const patternGuides = {
     "A prefix query jumps backward and adds the blocks it passes. Subtract two prefix sums to get the desired range."
   ]
 };
+const labExamples={
+  "segment": [
+    "[2, 4, 3, 7], query indices 1 through 2",
+    "7",
+    "Only the 4 and 3 are inside the range."
+  ],
+  "sudoku": [
+    "Enable “Insert duplicate 7”",
+    "Invalid box",
+    "A 3 × 3 box can contain each digit at most once."
+  ],
+  "window": [
+    "abcabcbb",
+    "3",
+    "abc is one longest substring with distinct letters."
+  ],
+  "bfs": [
+    "Start at A in the displayed graph",
+    "A: 0, B: 1, C: 1, D: 2, E: 2, F: 2",
+    "A new neighbor is always one edge farther from the source."
+  ],
+  "pair": [
+    "[1, 2, 4, 7, 11], target 9",
+    "Indices 1 and 3",
+    "2 + 7 reaches the target. The positions are zero-indexed."
+  ],
+  "kadane": [
+    "[−2, 3, −1, 4, −5]",
+    "6",
+    "Start a new range at 3, then keep the −1 because the following 4 makes the total better."
+  ],
+  "partition": [
+    "[2, 0, 2, 1, 1, 0]",
+    "[0, 0, 1, 1, 2, 2]",
+    "When you swap a 2 to the right, the new value at the scan pointer still needs checking."
+  ],
+  "intervals": [
+    "[5,7], [1,3], [2,5], [9,10]",
+    "[1,7], [9,10]",
+    "The intervals meeting at 5 merge because these ranges include their endpoints."
+  ],
+  "topo": [
+    "0 → 1, 0 → 2, 1 → 3, 2 → 3",
+    "One valid order: 0, 1, 2, 3",
+    "Task 3 becomes ready only after both 1 and 2 are done."
+  ],
+  "lis": [
+    "[3, 5, 2, 4, 6]",
+    "Length 3",
+    "2, 4, 6 is one answer. A smaller tail leaves more room to extend a subsequence."
+  ],
+  "prefix": [
+    "[1, −1, 1, 1], target 1",
+    "5 subarrays",
+    "At the last index, two earlier prefixes equal 1. Each gives a different subarray ending here."
+  ],
+  "heap-sort": [
+    "[4, 1, 7, 3, 2]",
+    "[1, 2, 3, 4, 7]",
+    "The max-heap puts 7 at the end first, then finds the largest remaining value."
+  ],
+  "binary": [
+    "[1, 3, 5, 7, 9, 12, 15], target 9",
+    "Index 4",
+    "The midpoint is 7 on the first check, so the left half cannot contain 9."
+  ],
+  "stack": [
+    "[2, 1, 5, 3, 6]",
+    "[5, 5, 6, 6, −1]",
+    "When 5 arrives, it answers both 2 and 1. No larger value comes after 6."
+  ],
+  "dsu": [
+    "Connect 0–1, 2–3, then 1–2",
+    "0, 1, 2 and 3 share one representative",
+    "The last edge joins two groups, even though it connects neither representative directly."
+  ],
+  "knapsack": [
+    "Items (weight, value): (2,3), (3,4), (4,6). Limit 5.",
+    "7",
+    "Take the first two items for total weight 5 and value 7."
+  ],
+  "fenwick": [
+    "[2,4,3,7,1,5]. Add 5 at index 2, then query [1,4].",
+    "20",
+    "The query adds 4 + 8 + 7 + 1. Only tree blocks containing index 2 change."
+  ],
+  "kmp": [
+    "Text abababac, pattern ababac",
+    "Match starts at index 2",
+    "The mismatch after ababa can reuse the shorter matching prefix instead of starting over."
+  ],
+  "dijkstra": [
+    "0→1 costs 9, 0→2 costs 2, 2→1 costs 3, and 1→3 costs 1.",
+    "Distances from 0: [0, 5, 2, 6, ∞]",
+    "Going through 2 makes the route to 1 cost 5, so the original entry costing 9 becomes stale."
+  ],
+  "kruskal": [
+    "0–1:1, 1–2:2, 0–2:3, 2–3:4, 0–3:8",
+    "Tree cost 7",
+    "Edges weighing 1, 2 and 4 connect everyone. Weight 3 would close a cycle."
+  ],
+  "color": [
+    "Edges 0–1, 1–2 and 2–0 form a triangle.",
+    "Not bipartite",
+    "Vertices 1 and 2 must both oppose vertex 0. Their edge then connects two equal colors."
+  ],
+  "dfs-cycle": [
+    "0 → 1 → 2 → 0",
+    "Cycle found",
+    "The edge 2 → 0 reaches a vertex still on the current DFS path."
+  ],
+  "multi-bfs": [
+    "S... / .##. / ...S",
+    "A top-row cell one step from the left S has distance 1",
+    "Starting both sources at zero lets the first source to reach a square determine its shortest distance."
+  ],
+  "shortest-paths": [
+    "0→1 costs 1, 0→2 costs 0, 2→1 costs 0, 1→3 costs 1.",
+    "Distances from 0: [0, 0, 0, 1]",
+    "The zero-cost move through 2 must be considered before the original cost-1 route to 1."
+  ],
+  "bridges": [
+    "Two triangles joined by edge 1–3",
+    "Bridge 1–3; cut vertices 1 and 3",
+    "That edge is the only connection between the triangles."
+  ],
+  "scc": [
+    "0, 1 and 2 form a loop and can reach a second loop 3 ↔ 4, which can reach 5.",
+    "{0,1,2}, {3,4}, {5}",
+    "A one-way link between groups does not make their vertices mutually reachable."
+  ],
+  "euler-path": [
+    "Edges 0→1, 1→2, 2→0, 0→3",
+    "0 → 1 → 2 → 0 → 3",
+    "Taking 0→3 first appears to get stuck. Writing the route on backtracking places that edge last."
+  ],
+  "trie": [
+    "Dictionary: app, apple, apt, bat. Query: ap.",
+    "Exact: no. Prefix: yes.",
+    "The path for ap exists, but there is no end-of-word mark at its last node."
+  ],
+  "word-search-trie": [
+    "Board: app / lex / bat. Dictionary: app, apple, apt, bat.",
+    "app, bat",
+    "Both appear left to right. The board has letters for apple, but they do not connect in order."
+  ],
+  "z": [
+    "aabaaab",
+    "[0, 1, 0, 2, 3, 1, 0]",
+    "At index 4 the suffix is aab, so it matches the first three letters."
+  ],
+  "aho": [
+    "Find he, she, hers and his inside ushers.",
+    "she at 1; he and hers at 2",
+    "The fallback link lets a single ending report both she and its suffix he."
+  ],
+  "knapsack-variants": [
+    "Limit 9. Items (weight, value, stock): (2,5,2), (3,6,1).",
+    "0/1: 11 · Bounded: 16 · Unbounded: 21",
+    "Change only the quantity rule to see why the best answer changes."
+  ],
+  "grid-dp": [
+    "3 × 3 grid with the center blocked. Move right or down.",
+    "2 paths",
+    "One route goes around the top and right edges; the other goes around the left and bottom."
+  ],
+  "lcs-table": [
+    "abcde and ace",
+    "ace (length 3)",
+    "The letters match in order even though b and d are skipped."
+  ],
+  "burst": [
+    "[3, 1, 5, 8]",
+    "167 coins",
+    "Pop 1, then 5, then 3, then 8. The four scores are 15, 120, 24 and 8."
+  ],
+  "assignment": [
+    "Workers’ cost rows: [9,2,7], [6,4,3], [5,8,1].",
+    "Minimum cost 9",
+    "Choose jobs 1, 0 and 2 for costs 2, 6 and 1. Every job is used once."
+  ],
+  "mono-deque": [
+    "[1,3,−1,−3,5,3,6,7], window size 3",
+    "[3, 3, 5, 5, 6, 7]",
+    "When 5 arrives, any smaller candidate behind it can never win a later window that contains 5."
+  ],
+  "answer-search": [
+    "Packages [3,2,2,4,1,4], deadline 3 days",
+    "Minimum capacity 6",
+    "Loads of 5, 6 and 5 fit. Capacity 5 requires a fourth day."
+  ],
+  "difference-array": [
+    "Length 6. Apply +3 to [1,4], −1 to [2,5], and +2 to [0,0].",
+    "[2, 3, 2, 2, 2, −1]",
+    "The +3 starts at index 1 and is canceled just after index 4."
+  ],
+  "window-cover": [
+    "Text adobecodebanc, required letters abc",
+    "banc",
+    "A valid window can contain extra letters. Shrink until one required copy would be lost."
+  ],
+  "tree-traversals": [
+    "Root 4, then 2 and 6, then 1, 3, 5, 7.",
+    "Inorder: 1, 2, 3, 4, 5, 6, 7",
+    "Record a node after its left subtree and before its right subtree."
+  ],
+  "tree-returns": [
+    "A balanced tree with three levels",
+    "Diameter: 4 edges",
+    "A longest path can go up two edges to the root and down two edges on the other side."
+  ],
+  "linked-pointers": [
+    "Reverse 10 → 20 → 30 → 40.",
+    "40 → 30 → 20 → 10",
+    "Save each next pointer before turning the current link backward."
+  ],
+  "backtrack-choices": [
+    "Unique permutations of [1,1,2]",
+    "[1,1,2], [1,2,1], [2,1,1]",
+    "At the same decision level, trying the second identical 1 would repeat a branch."
+  ],
+  "queens": [
+    "A 4 × 4 board",
+    "2 solutions",
+    "The first queen can go in column 1 or 2 in the two solved boards (zero-indexed)."
+  ],
+  "heap-top-k": [
+    "[7,2,9,4,9,1], k = 3",
+    "[9, 9, 7]",
+    "The heap discards the smallest retained value each time it exceeds size 3."
+  ],
+  "kway": [
+    "[1,4,8], [2,5], [3,6,9]",
+    "[1,2,3,4,5,6,8,9]",
+    "After emitting 1, the first list’s next candidate becomes 4."
+  ],
+  "median-heaps": [
+    "5, 2, 8, 1, 9, 3 arrive in that order.",
+    "Final median: 4",
+    "The middle values in sorted order are 3 and 5, so average them."
+  ],
+  "interval-goals": [
+    "[1,4), [2,3), [3,5), [5,6), [4,8)",
+    "3 compatible meetings; peak overlap 2",
+    "[2,3), [3,5), [5,6) fit end to start. The overlap question asks about a different objective."
+  ],
+  "fenwick-inversions": [
+    "[8, −4, 8, 2, −4]",
+    "6 inversions",
+    "The first 8 has three strictly smaller values to its right. The second 8 has two."
+  ],
+  "lazy-sum": [
+    "Add 2 to every element of [2,4,3,7], then query [1,2].",
+    "11",
+    "The root keeps a pending +2. The partial query passes it down so 6 and 5 are visible."
+  ],
+  "sparse-min": [
+    "[8,6,4,9,2,5,1,7], query indices 1 through 5",
+    "2",
+    "The index-6 value 1 is outside the query. The two length-four blocks can overlap."
+  ],
+  "xor-cancel": [
+    "[4,1,2,1,2]",
+    "4",
+    "Both 1s cancel and both 2s cancel, leaving 4."
+  ],
+  "subset-mask": [
+    "[7,2,5], mask 5 (binary 101)",
+    "[7,5]",
+    "Bits 0 and 2 are set, so select the first and third elements."
+  ],
+  "sieve": [
+    "Find primes up to 30.",
+    "2, 3, 5, 7, 11, 13, 17, 19, 23, 29",
+    "When you reach 5, its multiples below 25 were already marked by smaller prime factors."
+  ],
+  "binary-power": [
+    "Compute 3¹³ mod 100.",
+    "23",
+    "13 = 8 + 4 + 1, so combine powers 3⁸, 3⁴ and 3¹."
+  ]
+};
+const matchingProblemLabs={"3":"window","28":"kmp","36":"sudoku","51":"queens","53":"kadane","56":"intervals","75":"partition","76":"window-cover","78":"subset-mask","136":"xor-cancel","204":"sieve","206":"linked-pointers","208":"trie","211":"trie","212":"word-search-trie","215":"heap-top-k","239":"mono-deque","295":"median-heaps","300":"lis","307":"segment","312":"burst","560":"prefix","704":"binary","743":"dijkstra","785":"color","912":"heap-sort","1011":"answer-search","1143":"lcs-table","1192":"bridges","1584":null};
+
+function problemLabExample(id){
+  const key=matchingProblemLabs[id];
+  if(!key||id===312)return '';
+  return '<div class="problem-lab-link"><a href="#lab/'+key+'">See a worked visual example</a></div>';
+}
+function labExample(key){
+  const example=labExamples[key];
+  if(!example)return '';
+  const [input,result,reason]=example;
+  return '<div class="lab-example"><h3>Worked example</h3><dl><div><dt>Input</dt><dd>'+esc(input)+'</dd></div><div><dt>Result</dt><dd>'+esc(result)+'</dd></div></dl><p>'+esc(reason)+'</p></div>';
+}
+
 function patternGuide(key) {
   const guide = patternGuides[key];
   if (!guide) return '';
-  const [goal, first, second, example] = guide;
-  return '<section class="pattern-guide" aria-label="How to solve"><h2>How to solve</h2>'+
-    '<p>'+esc(goal)+'</p>'+
+  const [goal, first, second] = guide;
+  return '<section class="pattern-guide lab-guide" aria-label="How to solve">'+
+    '<h3>What you’re solving</h3><p>'+esc(goal)+'</p>'+labExample(key)+'<h3>How the algorithm works</h3>'+
     '<ol><li>'+esc(first)+'</li><li>'+esc(second)+'</li></ol>'+
-    (example?'<p class="pattern-example"><strong>Example</strong> '+esc(example)+'</p>':'')+'</section>';
+    '</section>';
 }
 const studyLabs = [];
 function study(key, group, title, goal, rule, input, example, questions, run, cpp, cost, presets = []) {
@@ -314,12 +610,12 @@ function practiceLinks(ids) {
 function labCatalog() {
   const builtins = [['segment','Segment tree','Update one position and query a range'],['sudoku','Sudoku box traversal','Inspect each 3 × 3 box'],['window','Sliding window','Find the longest unique substring'],['bfs','Breadth-first search','Watch shortest paths form in an unweighted graph'],...extraLabs];
   const catalog = [...builtins.map(([key,title,goal])=>({key,title,goal,group:existingTrack[key]})),...studyLabs];
-  return '<h1>Interactive algorithm labs</h1><p class="lead">Choose a pattern, step through an example, then try a related problem.</p><label for="labFilter">Find a lab</label><br><input id="labFilter" type="search" placeholder="Try trie, graph, or knapsack"><div id="labTracks">'+trackNames.map((name,i)=>
-    '<section data-track><h2>'+name+'</h2><div class="labgrid">'+catalog.filter(lab=>lab.group===i).map(({key,title,goal})=>'<a class="lab-card" href="#lab/'+key+'" data-lab-search="'+esc((name+' '+title+' '+goal).toLowerCase())+'"><strong>'+esc(title)+'</strong><span>'+esc(goal)+'</span></a>').join('')+'</div></section>').join('')+'</div><p id="labEmpty" hidden>No labs match your search.</p>';
+  return '<div class="lab-catalog-hero"><h1>Interactive algorithm labs</h1><p class="lead">Start with a worked example, watch the algorithm make each decision, then try a related problem.</p><div class="lab-featured"><a href="#lab/dijkstra">Explore a weighted graph</a><a href="#lab/burst">Work through interval DP</a><a href="#lab/trie">Follow a trie search</a></div></div><div class="lab-filters"><label>Find a lab<input id="labFilter" type="search" placeholder="Try trie, graph, or knapsack"></label><label>Learning path<select id="labTrackFilter"><option value="">All paths</option>'+trackNames.map((name,i)=>'<option value="'+i+'">'+esc(name)+'</option>').join('')+'</select></label></div><div id="labTracks">'+trackNames.map((name,i)=>
+    '<section data-track="'+i+'"><h2>'+name+'</h2><div class="labgrid">'+catalog.filter(lab=>lab.group===i).map(({key,title,goal})=>'<a class="lab-card" href="#lab/'+key+'" data-lab-search="'+esc((name+' '+title+' '+goal).toLowerCase())+'"><strong>'+esc(title)+'</strong><span>'+esc(goal)+'</span></a>').join('')+'</div></section>').join('')+'</div><p id="labEmpty" hidden>No labs match your search.</p>';
 }
 function bindLabCatalog() {
-  $('labFilter').oninput=()=>{
-    const query=$('labFilter').value.trim().toLowerCase();
+  function filterLabs(){
+    const query=$('labFilter').value.trim().toLowerCase(),group=$('labTrackFilter').value;
     let found=false;
     for(const track of $('labTracks').querySelectorAll('[data-track]')){
       let visible=false;
@@ -327,10 +623,12 @@ function bindLabCatalog() {
         card.hidden=!query.split(/\s+/).every(term=>card.dataset.labSearch.includes(term));
         visible ||= !card.hidden;
       }
-      track.hidden=!visible;found ||= visible;
+      track.hidden=!visible||(group!==''&&group!==track.dataset.track);found ||= !track.hidden;
     }
     $('labEmpty').hidden=found;
-  };
+  }
+  $('labFilter').oninput=filterLabs;
+  $('labTrackFilter').onchange=filterLabs;
 }
 function studyPage(lab) {
   const presets=[['Default example',lab.example],...lab.presets];
@@ -339,10 +637,10 @@ function studyPage(lab) {
   const formFields=inputs.map((label,i)=>'<label>'+esc(label)+'<input data-study-part maxlength="250" value="'+esc(values[i]||'')+'"></label>').join('');
   return '<div class="crumb"><a href="#labs">Interactive labs</a> / '+esc(trackNames[lab.group])+'</div><h1>'+esc(lab.title)+'</h1><p class="lead">'+esc(lab.goal)+'</p>'+
     (patternGuide(lab.key)||'<div class="note"><strong>Rule to watch</strong>'+esc(lab.rule)+'</div>')+'<div class="tools"><button id="studyJumpCode">Jump to C++</button></div>'+
-    '<section class="diagram"><form id="studyForm"><div class="study-fields">'+formFields+'</div><div class="tools"><button class="primary">Run example</button></div>'+
+    '<section class="diagram"><div class="lab-stage-head"><h2>Walkthrough</h2><p>Run an example, then step through each decision.</p></div><form id="studyForm"><div class="study-fields">'+formFields+'</div><div class="tools"><button class="primary">Run example</button></div>'+
     '<label for="studyPreset">Example preset</label> <select id="studyPreset">'+presets.map(([label],i)=>'<option value="'+i+'">'+esc(label)+'</option>').join('')+'</select></form>'+
     '<div class="controls study-controls"><button id="studyPrev">Previous</button><input type="range" id="studyStep" min="0" value="0" aria-label="Walkthrough step"><button id="studyNext">Next</button><span id="studyCounter" class="small"></span></div>'+
-    '<div id="studyMessage" class="trace-note" aria-live="polite"></div><div id="studyBoard" class="study-board"></div></section>'+
+    '<div id="studyMessage" class="trace-note" aria-live="polite"></div>'+visualLegend()+'<div id="studyBoard" class="study-board"></div></section>'+
     '<h2 id="studyCode">C++ implementation</h2>'+codeBlock(lab.cpp,'C++17 · lab algorithm')+'<p>'+esc(lab.cost)+'</p>'+practiceLinks(lab.questions)+
     '<div class="navfoot"><a href="#labs">Browse all labs</a></div>';
 }
@@ -351,48 +649,13 @@ function table(label, rows, cols, active=[]) { return strip(label,rows.flat(),ac
 function boardGraph(labels, edges, highlights=[], directed=false) {
   return {graph:true,labels:[...labels],edges:edges.map(e=>[...e]),highlights:[...highlights],directed};
 }
-function graphMarkup(g) {
-  const n=g.labels.length;
-  const width=g.levels?Math.max(348,g.labels.length*17):g.linear?Math.max(348,n*52):348;
-  const height=g.levels?Math.max(122,64+Math.max(...g.levels)*54):g.linear?116:206;
-  const points=g.labels.map((_,i)=>[174+125*Math.cos(-Math.PI/2+2*Math.PI*i/n),103+73*Math.sin(-Math.PI/2+2*Math.PI*i/n)]);
-  if(g.levels){
-    const children=Array.from({length:n},()=>[]);
-    for(const [u,v] of g.edges)children[u].push(v);
-    const leafCount=children.filter(c=>!c.length).length;
-    let leaf=0;
-    function place(u){
-      const xs=children[u].map(place);
-      const x=xs.length?(xs[0]+xs[xs.length-1])/2:32+(width-64)*(++leaf)/(leafCount+1);
-      points[u]=[x,30+54*g.levels[u]];
-      return x;
-    }
-    place(0);
-  }
-  if(g.linear)for(let i=0;i<n;i++)points[i]=[30+i*(width-60)/Math.max(1,n-1),55];
-  const lines=g.edges.map(([u,v,weight])=>{
-    const [x,y]=points[u],[a,b]=points[v],d=Math.hypot(a-x,b-y);
-    const active=g.highlights.includes(u)&&g.highlights.includes(v)?' study-highlight-edge':'';
-    if(!d) return '<circle cx="'+(x+14)+'" cy="'+(y-12)+'" r="14" class="study-edge'+active+'"/>';
-    if(g.linear&&Math.abs(u-v)>1){
-      return '<path class="study-edge'+active+'" d="M'+x+' '+(y-17)+' Q'+((x+a)/2)+' 0 '+a+' '+(b-17)+'"/><path class="study-edge'+active+'" d="M'+(a+8)+' '+(b-25)+' L'+a+' '+(b-17)+' L'+(a+11)+' '+(b-15)+'"/>';
-    }
-    const dx=(a-x)/d,dy=(b-y)/d,ex=a-dx*19,ey=b-dy*19;
-    return '<path class="study-edge'+active+'" d="M'+(x+dx*17)+' '+(y+dy*17)+' L'+ex+' '+ey+'"/>'+
-      (g.directed?'<path class="study-edge'+active+'" d="M'+(ex-dx*9-dy*5)+' '+(ey-dy*9+dx*5)+' L'+ex+' '+ey+' L'+(ex-dx*9+dy*5)+' '+(ey-dy*9-dx*5)+'"/>':'')+
-      (weight===undefined?'':'<text class="study-weight" x="'+((x+a)/2-dy*11)+'" y="'+((y+b)/2+dx*11)+'">'+esc(weight)+'</text>');
-  }).join('');
-  const nodes=g.labels.map((label,i)=>{const [x,y]=points[i];return '<g class="study-node '+(g.highlights.includes(i)?'study-active':'')+'"><circle cx="'+x+'" cy="'+y+'" r="16"/><text x="'+x+'" y="'+(y+5)+'">'+esc(label)+'</text></g>';}).join('');
-  return '<svg class="study-graph" role="img" aria-label="Graph with '+n+' vertices" viewBox="0 0 '+width+' '+height+'">'+lines+nodes+'</svg>'+
-    '<div class="small">'+esc(g.edges.map(([u,v,w])=>g.labels[u]+(g.directed?' → ':' — ')+g.labels[v]+(w===undefined?'':' ('+w+')')).join(' · '))+'</div>';
-}
 function bindStudy(lab) {
   let frames=[],index=0;
   const inputs=[...$('studyForm').querySelectorAll('[data-study-part]')];
   function paint() {
     const step=frames[index];
     $('studyMessage').textContent=step.note;
-    $('studyBoard').innerHTML=step.rows.map(r=>r.graph?graphMarkup(r):'<div class="study-strip"><strong>'+esc(r.label)+'</strong><div class="study-cells" style="--columns:'+(r.columns||Math.max(1,Math.min(10,r.values.length)))+'">'+(r.values.length?r.values.map((value,i)=>'<span class="study-cell '+(r.active.includes(i)?'study-active':'')+'">'+esc(value)+'</span>').join(''):'<span class="small">Empty</span>')+'</div></div>').join('');
+    $('studyBoard').innerHTML=labFrame(step.rows,index?frames[index-1].rows:[]);
     $('studyStep').max=frames.length-1;$('studyStep').value=index;
     $('studyPrev').disabled=index===0;$('studyNext').disabled=index===frames.length-1;
     $('studyCounter').textContent='Step '+(index+1)+' of '+frames.length;
@@ -493,7 +756,13 @@ study('shortest-paths',1,'Shortest-path algorithm comparison','Run BFS, 0–1 BF
  if(!['bfs','01','dijkstra','bellman'].includes(mode))throw Error('Choose bfs, 01, dijkstra or bellman.');
  if(edges.some(([, ,w])=>mode==='bfs'?w!==1:mode==='01'?w!==0&&w!==1:mode==='dijkstra'&&w<0))throw Error('Weights do not fit '+mode+'. BFS needs 1, 0–1 BFS needs 0 or 1, and Dijkstra needs nonnegative weights.');
  const dist=Array(n).fill(Infinity),q=[],g=adjacency(n,edges);dist[source]=0;
- const show=(msg,active=[])=>add(msg,boardGraph(vertexNames(n),edges,active,true),strip('Distance by vertex',infinity(dist),active),...(mode==='bellman'?[]:[strip('Frontier (cost:vertex)',q.map(([d,u])=>d+':'+u))]));
+ const show=(msg,active=[])=>{
+   const view=boardGraph(vertexNames(n),edges,active,true);
+   view.details=infinity(dist).map(value=>'d = '+value);
+   view.status=dist.map((value,i)=>q.some(entry=>entry[1]===i)?'vertex-queued':'');
+   view.legend=[['is-current','Examining'],['vertex-queued','In frontier']];
+   add(msg,view,strip('Distance by vertex',infinity(dist),active),...(mode==='bellman'?[]:[strip('Frontier · cost:vertex',q.map(([d,u])=>d+':'+u))]));
+ };
  if(mode==='bellman'){
    show('Begin with distance zero at the source.',[source]);
    for(let pass=1;pass<n;pass++){
@@ -710,14 +979,19 @@ study('lcs-table',6,'Longest common subsequence','Fill a prefix DP table, then w
 
 study('burst',6,'Interval DP: Burst Balloons','Choose the final balloon inside an interval and combine two smaller answers.','The last balloon has fixed surviving neighbors at the interval boundaries. Compute smaller intervals first.','Balloon values','3,1,5,8',[312,1547,1039],(input,add)=>{
  const a=[1,...numbers(input,6,0,9),1],n=a.length,dp=Array.from({length:n},()=>Array(n).fill(0));
+ const display=dp.map((row,l)=>row.map((_,r)=>r===l+1?0:'·'));
  for(let gap=2;gap<n;gap++)for(let l=0;l+gap<n;l++){
    const r=l+gap;
    for(let k=l+1;k<r;k++){
-     const gain=a[l]*a[k]*a[r],candidate=gain+dp[l][k]+dp[k][r];dp[l][r]=Math.max(dp[l][r],candidate);
-     add('Burst index '+k+' last between '+l+' and '+r+': '+gain+' coins plus the two smaller interval scores.',strip('Values with boundary sentinels',a,[l,k,r]),table('DP (left boundary × right boundary)',dp,n,[l*n+k,k*n+r,l*n+r]));
+     const gain=a[l]*a[k]*a[r],left=dp[l][k],right=dp[k][r],candidate=gain+left+right;
+     const old=dp[l][r];dp[l][r]=Math.max(old,candidate);display[l][r]=dp[l][r];
+     const balloons=strip('Values with boundary sentinels',a,[l,k,r]);
+     balloons.tags=a.map((_,i)=>i===k?'Pop last':i===l||i===r?'Keep':'');
+     add('Try '+a[k]+' last: '+a[l]+' × '+a[k]+' × '+a[r]+' = '+gain+' coins. Add '+left+' from the left and '+right+' from the right. Best for this interval: '+dp[l][r]+'.',
+       balloons,strip('Left score + last pop + right score',[left,gain,right],[1]),table('DP table · row = left boundary, column = right boundary',display,n,[l*n+k,k*n+r,l*n+r]));
    }
  }
- add('Maximum coins: '+dp[0][n-1]+'.',table('Final interval DP',dp,n,[n-1]));
+ add('Maximum coins: '+dp[0][n-1]+'.',strip('Most coins',[dp[0][n-1]],[0]),table('Final interval DP',display,n,[n-1]));
 },"#include <algorithm>\n#include <vector>\nusing namespace std;\nint burstCoins(vector<int> values) {\n    values.insert(values.begin(),1);\n    values.push_back(1);\n    int n=values.size();\n    vector<vector<int>> dp(n,vector<int>(n));\n    for (int gap=2;gap<n;++gap) for (int l=0;l+gap<n;++l) {\n        int r=l+gap;\n        for (int k=l+1;k<r;++k)\n            dp[l][r]=max(dp[l][r],dp[l][k]+dp[k][r]+values[l]*values[k]*values[r]);\n    }\n    return dp[0][n-1];\n}",'O(n³) time and O(n²) space.');
 
 study('assignment',6,'Bitmask DP: minimum-cost assignment','Use a mask to remember which jobs are already assigned.','The number of set bits gives the next worker. Set one unused job bit to build a larger state.','Square cost grid, / between rows','9,2,7/6,4,3/5,8,1',[1879,1799,1125],(input,add)=>{
