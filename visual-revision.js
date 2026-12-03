@@ -156,30 +156,150 @@ const revisionGuides = [
   ],307,'segment']
 ];
 
+const revisionTopics = [
+  ['knapsack','Knapsack and coin change'],
+  ['graph','Graph traversal and dependencies'],
+  ['paths','Graph shortest paths'],
+  ['windows','Arrays, windows and prefix sums'],
+  ['search','Binary search'],
+  ['intervals','Dynamic programming'],
+  ['ranges','Range queries'],
+  ['strings','Tries and string matching'],
+  ['structures','Stacks, heaps and trees']
+];
+
+// Each answer explains the decision. Search terms include clues found in problem statements.
+const revisionQuestions = [
+  ['knapsack','Which loop goes outside in 0/1 knapsack?','Loop over items first. For each item, visit capacities from the limit down to its weight. When you read dp[c − weight], that smaller cell still holds the answer from earlier items, so the current item cannot be taken twice.','outer inner loop item capacity once backward descending subset sum',416],
+  ['knapsack','Which loop goes inside when I can take an item again?','With items outside, scan capacities upward from the item’s weight. The smaller cell may already include that item. For weight 2 and value 3, capacity 2 becomes 3 before capacity 4 reads it and reaches 6.','unbounded unlimited repeat ascending forward inner loop',322],
+  ['knapsack','What if I can take an item only two or three times?','This is bounded knapsack. Turn the stock into bundles and process each bundle like a single 0/1 item. For six copies, bundles of 1, 2 and 3 let you make every count from zero to six. Scan capacity down for each bundle.','bounded limited quantity stock binary splitting bundles'],
+  ['knapsack','Why do coins go outside when I count combinations?','Finish all sums for one coin type before starting the next. With coins 1 and 2 and target 3, the combination containing both is built once, when you add coin 2 to a sum of 1. You get two combinations: 1+1+1 and 1+2.','coin change ii count ways unordered combinations outer loop order',518],
+  ['knapsack','When should the sum go outside and the coins go inside?','Count sums upward when different orders are different answers. At each sum, try every possible last coin. For target 3 with coins 1 and 2, you count 1+1+1, 1+2 and 2+1.','ordered sequences permutations arrangement last coin outer inner loop combination sum iv',377],
+  ['knapsack','Does loop order matter when I only want the minimum number of coins?','For unlimited positive coins, either nesting works when sums go upward. Multiple orders can reach the same minimum, but taking the minimum still returns the same number. Start with zero coins for sum zero and mark other sums unreachable.','minimum coins unbounded optimal optimization outer inner loop',322],
+  ['knapsack','Can 0/1 knapsack scan upward with a 2D table?','Yes. If row i reads only row i−1, either capacity direction works. The downward rule is needed when you compress the two rows into one array and an update could overwrite a value you still need.','2d one dimension previous row rolling array space optimization loop direction',416],
+  ['graph','How do I tell if a problem is a graph problem?','Name a state and one legal move. A state can be a cell, word, lock setting or course. If one state can lead to another, treat that move as an edge. In Word Ladder, a word is a node and changing one letter is an edge.','identify recognize model graph shape converting problem states edges grid lock words',127],
+  ['graph','What is the difference between BFS and DFS?','BFS checks all states one move away before checking states two moves away. DFS follows one branch as far as it can before backing up. Use BFS for the fewest equal-cost moves. Either can find reachable nodes and count connected groups.','breadth first depth first traversal queue stack reachability islands compare',200],
+  ['graph','When should I mark a node visited in BFS?','Mark it when you put it in the queue. If two nodes both discover the same neighbor, the second one sees the mark and skips it. With equal-cost edges, the first discovery already gives the shortest distance.','visited mark enqueue dequeue queue duplicate',1971],
+  ['graph','What changes when a spread starts from several places?','Put all starting points in the same queue at distance zero. Then process one layer at a time. For rotting oranges, each layer is one minute, no matter how many oranges spread the rot that minute.','multi source bfs rot oranges nearest distance matrix level minutes spread',994],
+  ['graph','How do I count islands or connected groups?','Scan for an unvisited node. Each time you find one, count a new group and use BFS or DFS to mark everything connected to it. In a grid, check whether diagonals count before listing neighbors.','connected components number islands grid flood fill bfs dfs',200],
+  ['graph','What do I do with courses and prerequisites?','Draw an arrow from each prerequisite to the course it unlocks. Start with courses that have no remaining prerequisites. Each completed course can free others. If the queue empties before all courses finish, there is a cycle.','topological sort kahn indegree dag task dependency ordering directed cycle',207],
+  ['graph','How do I spot a cycle with DFS in a directed graph?','Track three states: unseen, on the current DFS path, and finished. An edge back to a node on the current path closes a cycle. An edge to a finished node may simply lead to a branch you already explored.','directed graph cycle recursion stack three colors',207],
+  ['graph','When should I use Union–Find?','Use it when connections are added and you repeatedly need to know whether two nodes now belong to the same group. If an undirected edge joins nodes already in the same group, it closes a cycle.','dsu disjoint set union incremental connectivity redundant edge undirected',684],
+  ['graph','How do I know whether a graph can be split into two groups?','Give every discovered neighbor the opposite group from the current node. If an edge joins two nodes in the same group, the split is impossible. Start again from any unvisited component.','bipartite graph coloring two colors odd cycle divide',785],
+  ['graph','What is the difference between a bridge and a cycle edge?','Removing a bridge disconnects its endpoints. Removing an edge on a cycle leaves an alternate route between them. In DFS, check whether a child can get back to its parent or an earlier ancestor without using the edge you just took.','critical connections tarjan low link discovery time bridge cycle',1192],
+  ['graph','What should I use when every ticket or edge must be used once?','Think about an Euler trail. Follow unused outgoing edges and add a vertex to the answer when it has no edges left. Read that finishing order backward. This lets an early dead-end visit become the end of the final route.','eulerian path hierholzer itinerary all tickets lexical reconstruct',332],
+  ['paths','When do I use BFS instead of Dijkstra?','Use BFS when every move costs the same and you want the fewest moves. If costs differ and are all nonnegative, use Dijkstra. A one-edge route costing 10 loses to a two-edge route costing 2+2.','fewest edges minimum moves weighted shortest path equal cost bfs dijkstra weighted graph',743],
+  ['paths','When do I use 0–1 BFS?','Use it when each move costs exactly zero or one. Keep a queue that can accept entries at either end. Put an improved zero-cost move at the front, and a cost-one move at the back.','01 bfs deque free edge binary cost shortest path minimum obstacles',1368],
+  ['paths','What does it mean to relax an edge?','Try reaching the neighbor through your current node. If your current cost plus the edge cost is smaller than the neighbor’s saved cost, replace it. For example, an old cost of 7 improves to 5 if you find a route costing 2+3.','dijkstra relaxation distance weighted priority queue shortest',743],
+  ['paths','Can I use a regular visited flag in Dijkstra?','A node can first be found by an expensive route. Accept its distance when it comes out of the min-heap with the best known cost. If an older heap entry has a larger cost than the saved one, skip it.','dijkstra stale entries priority queue mark visited pop',743],
+  ['paths','What should I use for negative edge weights?','Bellman–Ford can improve distances over repeated passes even with negative edges. A reachable negative cycle can keep lowering the cost, so check for another improvement after the normal passes. Dijkstra needs nonnegative weights.','negative weights bellman ford negative cycle relaxation shortest path'],
+  ['paths','What changes when the route has a stop limit?','Cost alone is not enough. An inexpensive arrival that already used every flight may be useless. Track how many edges you used too. With one intermediate stop, you can take at most two flights.','cheapest flights k stops layered bellman ford edge limit budget',787],
+  ['paths','When should I use Floyd–Warshall?','Use it when you need distances between many pairs and the graph is small enough for cubic time. Put the intermediate vertex in the outer loop. Each pass asks whether routes improve by going through that vertex.','floyd warshall all pairs shortest path outer loop intermediate vertex',1334],
+  ['paths','How is a minimum spanning tree different from a shortest path?','A shortest-path algorithm finds the cheapest route from a starting point. A minimum spanning tree buys enough edges to connect every node for the smallest total cost. Kruskal considers the cheapest edges first and skips any that close a cycle.','mst kruskal prim union find spanning tree compare shortest',1584],
+  ['windows','When do I use a fixed-size sliding window?','Use it when every candidate contains exactly k adjacent items. When shifting one step, remove the item leaving on the left and add the new one on the right. The middle items stay in the window.','contiguous k length fixed window moving average',643],
+  ['windows','Can I shrink a window to find the shortest subarray with sum at least K?','Yes when all values are positive. Once the sum reaches K, move the left end forward while it still qualifies. Negative numbers break that reasoning. In [1, −1, 5] with K=5, shrinking past the first 1 briefly drops the sum, even though removing −1 next would reveal [5].','minimum shortest subarray sum at least k negative positive sliding window monotonic deque',862],
+  ['windows','How can I count subarrays whose sum is exactly K?','Maintain a running sum. If it is S now, every earlier prefix equal to S−K marks a valid starting point. Store how many times each prefix has appeared. Start with one prefix of zero to count subarrays starting at index zero.','prefix sum hashmap exact count negative subarray equals k',560],
+  ['windows','When should I choose a hash map over two pointers for pair sum?','With sorted values, two pointers can move based on whether the sum is too small or too large. With unsorted values and original indices to return, keep a map from seen values to their indices and look up the complement.','two sum sorted order original indices complement pair hashing',1],
+  ['search','When can I binary search an answer that is not in the array?','Write a yes-or-no check for a guessed answer. If every guess below some point fails and every guess above it succeeds, binary search for the first success. For shipping capacity, increasing the limit cannot make a working plan fail.','binary search on answer minimum maximum monotonic feasible first true capacity days',1011],
+  ['search','How do I choose between lower_bound and upper_bound?','lower_bound finds the first value at least x. upper_bound finds the first value greater than x. In [1, 2, 2, 4], lower_bound(2) is index 1 and upper_bound(2) is index 3, so there are two copies of 2.','lower upper bound duplicates ordered sorted array first last position',34],
+  ['intervals','How do I decide what dp[i] means?','Finish the sentence “dp[i] is the answer for …” before coding. In House Robber, use the best total from the first i houses. Skipping the newest house uses dp[i−1]. Taking it adds its money to dp[i−2].','dp state define recurrence house robber skip take base case',198],
+  ['intervals','How do I know which DP states to fill first?','List the cells that the current answer reads. Compute those first. A grid state reading above and left goes from top-left to bottom-right. An interval state reading smaller intervals goes from short intervals to long ones.','dynamic programming loop order dependency grid topological tabulation memoization',62],
+  ['intervals','Why pick the last balloon to pop in Burst Balloons?','If you pick the first balloon, the other balloons’ neighbors change as you go. Pick the last balloon inside fixed boundaries instead. Its two neighbors are known, and the two smaller intervals can be solved separately.','interval dp choose last split boundaries burst balloons',312],
+  ['intervals','What is the difference between a subsequence and a subarray?','A subarray must be one contiguous block. A subsequence may skip items while keeping their original order. In [1, 8, 2], [1, 2] is a subsequence. A sliding window only considers contiguous blocks.','subsequence contiguous substring lcs lis differences',1143],
+  ['ranges','Should I use prefix sums or a Fenwick tree?','Use prefix sums when values stay fixed. Build once, then subtract two totals for a range sum. Use a Fenwick tree when values change and you still need range sums. It updates only a few stored totals per change.','bit binary indexed tree immutable mutable range sum point update',307],
+  ['ranges','When do I need a segment tree?','Use one when each interval has an answer you can combine from its two halves, such as a sum or minimum, and values can change. When one position changes, recompute only the intervals above that position.','segment tree range min max point update query merge',307],
+  ['ranges','What problem does lazy propagation solve?','It saves work on range updates. When an update covers a whole segment, fix that segment’s stored answer and remember what its children still need. Pass the change down only when a later operation visits those children.','lazy propagation segment tree range update flip range query',2569],
+  ['strings','How do I choose between a trie and KMP?','Use a trie to store many words and answer prefix or full-word questions. Use KMP to find one pattern inside a text. It uses what has already matched to avoid starting over after a mismatch.','prefix tree string matching substring dictionary lps failure function',28],
+  ['strings','Why does KMP retry the same text character after a mismatch?','The suffix already matched may also be a prefix of the pattern. Keep that shorter match and try the same character against its next letter. Advancing the text immediately could skip a match.','kmp prefix function lps fallback failure mismatch',28],
+  ['strings','Why does a trie need an end-of-word flag?','A path can exist without being a stored word. Inserting “apple” creates the path for “app”. startsWith("app") is true, but search("app") becomes true only if “app” is inserted too.','trie terminal flag prefix complete word',208],
+  ['structures','When is a monotonic stack useful?','Try one when each value is waiting for the next greater or smaller value. Keep unanswered values in order. When a new value answers the top, pop it and keep checking. Equal values matter when the problem says “strictly greater.”','monotonic stack daily temperatures next greater smaller element',739],
+  ['structures','When should I use a heap for Top K?','If you need the k largest values, keep a min-heap of at most k entries. Its top is the weakest value you retained. A larger incoming value can replace it without sorting everything.','priority queue heap kth largest top k stream',215],
+  ['structures','When should I traverse a tree level by level?','Use a queue for questions about depth, levels or the visible node at each level. At the start of a level, record how many nodes are in the queue. Process that many before moving on to their children.','binary tree bfs level order traversal right side view',102]
+];
+
+function revisionQuestionCards(questions,showTopic=false) {
+  return questions.map(([topic,question,answer,,problem])=>{
+    const p=byId.get(problem);
+    const title=revisionTopics.find(([key])=>key===topic)[1];
+    return '<article class="card"><h3>'+esc(question)+'</h3><p>'+esc(answer)+'</p>'+
+      (showTopic?'<span class="small">'+esc(title)+'</span>':'')+
+      (p?'<div class="study-links"><a href="#problem/'+p.id+'">Practice · '+esc(p.title)+'</a></div>':'')+'</article>';
+  }).join('');
+}
+
+function revisionSearch(questions,query,topic) {
+  const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const ignored=new Set(['a','an','the','do','does','should','i','we','use','to','is','in','for','of','and','or','how','when','which','what','can','goes','go','at','my','put','difference','between','versus','vs','with','algorithm','algorithms','one']);
+  const phrase=normalize(query);
+  const terms=[...new Set(phrase.split(' ').filter(word=>word&&!ignored.has(word)))];
+  const topicNames=new Map(revisionTopics);
+  return questions.map(row=>{
+    const [key,question,answer,tags,id]=row;
+    if(topic && key!==topic)return [row,0];
+    if(!terms.length)return [row,1];
+    const heading=normalize(question);
+    const keywords=normalize([topicNames.get(key),tags,id,byId.get(id)?.title].join(' '));
+    const explanation=normalize(answer);
+    const words=[heading,keywords,explanation].map(text=>new Set(text.split(' ')));
+    let score=phrase&&heading.includes(phrase)?8:0;
+    for(const word of terms) {
+      const variants=[word,word.endsWith('s')?word.slice(0,-1):word+'s'];
+      if(variants.some(v=>words[0].has(v)))score+=5;
+      else if(variants.some(v=>words[1].has(v)))score+=3;
+      else if(variants.some(v=>words[2].has(v)))score+=1;
+      else return [row,0];
+    }
+    return [row,score];
+  }).filter(([,score])=>score>0).sort((a,b)=>b[1]-a[1]).map(([row])=>row);
+}
+
+function filterRevisionQuestions() {
+  const term=$('revision-question-search').value;
+  const topic=$('revision-question-topic').value;
+  const matches=revisionSearch(revisionQuestions,term,topic);
+  $('revision-question-count').textContent=matches.length+' '+(matches.length===1?'question':'questions');
+  $('revision-question-results').innerHTML=revisionQuestionCards(matches,!topic)||
+    '<p>Try a shorter search such as <strong>outer loop</strong>, <strong>fewest moves</strong> or <strong>range sum</strong>. You can also choose All topics.</p>';
+}
+
 function revisionPage(key) {
   const guide=revisionGuides.find(row=>row[0]===key);
   if (guide) {
     const [,title,intro,choices,problem,lab]=guide;
     const p=byId.get(problem);
-    return '<div class="crumb"><a href="#revision">Visual revision</a></div><h1>'+esc(title)+'</h1><p class="lead">'+esc(intro)+'</p>'+
+    const questions=revisionQuestions.filter(([topic])=>topic===key);
+    const graphLink=key==='graph'?'<a href="#revision/paths">Read about graph shortest paths</a>':
+      key==='paths'?'<a href="#revision/graph">Read about BFS, DFS and dependencies</a>':'';
+    return '<div class="crumb"><a href="#revision">Revision questions</a></div><h1>'+esc(title)+'</h1><p class="lead">'+esc(intro)+'</p>'+
+      '<div class="study-links">'+graphLink+'</div>'+
+      '<div class="grid">'+revisionQuestionCards(questions)+'</div>'+
+      '<details class="card"><summary>Open comparison table and worked example</summary>'+
       '<div class="revision-table" tabindex="0" aria-label="Algorithm comparison"><table><thead><tr><th scope="col">When you see</th><th scope="col">Use</th><th scope="col">Remember why</th></tr></thead><tbody>'+
       choices.map(row=>'<tr>'+row.map(cell=>'<td>'+esc(cell)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+
-      (key==='knapsack'?knapsackRevision():solutionVisual(p))+
+      (key==='knapsack'?knapsackRevision():solutionVisual(p))+'</details>'+
       '<div class="study-links"><a href="#problem/'+p.id+'">Read the solution · '+esc(p.title)+'</a><a href="#lab/'+lab+'">Try your own input in the lab</a></div>';
   }
   const c=C[Number(key)-1];
   if (c) {
-    return '<div class="crumb"><a href="#revision">Visual revision</a></div><h1>'+esc(c.name)+'</h1>'+
+    const questions=revisionQuestions.filter(([, , , , id])=>byId.get(id)?.chapter===c.n);
+    return '<div class="crumb"><a href="#revision">Revision questions</a></div><h1>'+esc(c.name)+'</h1>'+
       '<p class="lead">'+esc(c.concept)+'</p><div class="note"><strong>Rule to remember</strong>'+esc(c.rule)+'</div>'+
-      trace(c.trace,'Review the algorithm step by step')+
-      prediction('What common mistake should you watch for?',c.pit)+
+      '<h2>What common mistake should I watch for?</h2><p>'+esc(c.pit)+'</p>'+
+      '<div class="grid">'+revisionQuestionCards(questions)+'</div>'+
+      '<details class="card"><summary>Open the worked example</summary>'+trace(c.trace,'Review the algorithm step by step')+'</details>'+
       '<div class="study-links"><a href="#templates/chapter-'+c.n+'">Open the C++ template</a><a href="#chapter/'+c.n+'">Review practice problems</a></div>';
   }
-  return '<h1>Visual revision</h1><p class="lead">Pick a topic, review the rule that makes it work, then play a short example.</p>'+
-    '<h2>Choose between similar algorithms</h2><div class="labgrid">'+revisionGuides.map(([key,title,intro])=>
-      '<a class="lab-card" href="#revision/'+key+'"><strong>'+esc(title)+'</strong><span>'+esc(intro)+'</span></a>').join('')+'</div>'+
-    '<h2>Review a curriculum chapter</h2><div class="labgrid">'+C.map(ch=>
-      '<a class="lab-card" href="#revision/'+ch.n+'"><strong>'+esc(ch.name)+'</strong></a>').join('')+'</div>';
+  return '<h1>Revision questions</h1><p class="lead">Read quick answers about which algorithm to use and how to write it.</p>'+
+    '<div class="card"><div class="study-fields">'+
+    '<label for="revision-question-search">Search by question or clue<input id="revision-question-search" type="search" placeholder="Try outer loop, fewest moves, or range sum" oninput="filterRevisionQuestions()"></label>'+
+    '<label for="revision-question-topic">Topic<select id="revision-question-topic" onchange="filterRevisionQuestions()"><option value="">All topics</option>'+
+    revisionTopics.map(([key,title])=>'<option value="'+key+'">'+esc(title)+'</option>').join('')+'</select></label></div></div>'+
+    '<p class="small" id="revision-question-count" aria-live="polite">'+revisionQuestions.length+' questions</p>'+
+    '<div class="grid" id="revision-question-results">'+revisionQuestionCards(revisionQuestions,true)+'</div>'+
+    '<details class="card"><summary>Browse topic guides</summary><div class="labgrid">'+revisionGuides.map(([key,title,intro])=>
+      '<a class="lab-card" href="#revision/'+key+'"><strong>'+esc(title)+'</strong><span>'+esc(intro)+'</span></a>').join('')+'</div></details>'+
+    '<details class="card"><summary>Browse all 28 curriculum chapters</summary><div class="labgrid">'+C.map(ch=>
+      '<a class="lab-card" href="#revision/'+ch.n+'"><strong>'+esc(ch.name)+'</strong></a>').join('')+'</div></details>';
 }
 
 function knapsackLoopOrder() {
