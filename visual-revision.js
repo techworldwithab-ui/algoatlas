@@ -182,13 +182,41 @@ function revisionPage(key) {
       '<a class="lab-card" href="#revision/'+ch.n+'"><strong>'+esc(ch.name)+'</strong></a>').join('')+'</div>';
 }
 
+function knapsackLoopOrder() {
+  return '<h2>What goes in the outer loop?</h2>'+
+    '<div class="revision-table" tabindex="0" aria-label="Knapsack and coin change loop nesting"><table><thead><tr><th scope="col">What the problem asks for</th><th scope="col">Outer loop</th><th scope="col">Inner loop</th></tr></thead><tbody>'+
+    '<tr><td>0/1 max value, reachability, or subset count</td><td>Items</td><td>Capacity down. Each item is processed once.</td></tr>'+
+    '<tr><td>Unbounded max value or minimum coins</td><td>Items or ascending capacities</td><td>Ascending capacities or items, respectively. These objectives keep the best result.</td></tr>'+
+    '<tr><td>Unlimited coin combinations</td><td>Coins</td><td>Sums up. Finish adding one coin type before introducing the next.</td></tr>'+
+    '<tr><td>Unlimited ordered sequences</td><td>Sums up</td><td>Coins. Try every possible last coin for that sum.</td></tr>'+
+    '</tbody></table></div>'+
+    '<p>Use distinct positive coin denominations <code>{1, 2}</code> and target <code>3</code>. Initialize <code>ways[0] = 1</code> for the empty choice. Both loops add <code>ways[s - coin]</code> to <code>ways[s]</code>.</p>'+
+    codeBlock(`// Combinations: start with a fresh ways array and ways[0] = 1.
+for (int coin : coins)
+    for (int s = coin; s <= target; ++s)
+        ways[s] += ways[s - coin];
+
+// Ordered sequences: use a separate fresh ways array.
+for (int s = 1; s <= target; ++s)
+    for (int coin : coins)
+        if (coin <= s)
+            ways[s] += ways[s - coin];`,'C++17 · two alternative counting loops','Coin-first counts each combination once. Sum-first distinguishes sequences by their last coin.')+
+    trace([
+      pictureStep('Start with the same array','Each column is a sum. Sum zero has one way, the empty choice.',pictureRow('ways[0..3]',[1,0,0,0],[0],{indexed:true})),
+      pictureStep('Coins outside: finish coin 1','With only coin 1, every sum has exactly one combination.',pictureRow('ways[0..3]',[1,1,1,1],[1,2,3],{indexed:true})),
+      pictureStep('Coins outside: add coin 2','Adding coin 2 to the earlier sum 1 adds {1, 2} once. The other combination is {1, 1, 1}.',pictureRow('ways[0..3]',[1,1,2,2],[3],{indexed:true})),
+      pictureStep('Sums outside: build through sum 2','Reset the array. Sum 2 has two sequences, [1, 1] and [2].',pictureRow('ways[0..3]',[1,1,2,0],[2],{indexed:true})),
+      pictureStep('Sums outside: choose the last coin for sum 3','Ending in 1 gives [1, 1, 1] and [2, 1]. Ending in 2 gives [1, 2]. The order matters, so all three count.',pictureRow('ways[0..3]',[1,1,2,3],[3],{indexed:true}))
+    ],'Compare both loop orders with coins 1 and 2');
+}
+
 function knapsackRevision() {
   const compare=[
     ['0/1 · start at capacity 4','0, so dp[4] becomes 3','Capacity 2 has not been updated for this item.'],
     ['Unlimited · start at capacity 2','3, so dp[4] becomes 6','Capacity 2 already used one copy of this item.']
   ];
   const explanation='<h2>Which end of the array do I start from?</h2>'+
-    '<p>Scan the <strong>DP capacity array</strong>. Keep the item loop outside. For an item of weight <code>w</code>, the update always reads the smaller cell <code>dp[c - w]</code>. The direction decides whether that cell still belongs to the previous item or has already used the current one.</p>'+
+    '<p>Scan the <strong>DP capacity array</strong>. When the item loop is outside, the inner loop visits capacities. For an item of weight <code>w</code>, the update always reads the smaller cell <code>dp[c - w]</code>. The direction decides whether that cell still belongs to the previous item or has already used the current one.</p>'+
     '<p>Start with the DP array initialized to zero, one item of weight 2 worth 3, and capacity 4. At capacity 4, both loops read <code>dp[2]</code>.</p>'+
     '<div class="revision-table" tabindex="0" aria-label="Knapsack loop direction"><table><thead><tr><th scope="col">Capacity loop</th><th scope="col">What dp[4] reads from dp[2]</th><th scope="col">Why</th></tr></thead><tbody>'+
     compare.map(row=>'<tr>'+row.map(cell=>'<td>'+esc(cell)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+
@@ -200,7 +228,7 @@ for (int c = capacity; c >= w; --c)
 for (int c = w; c <= capacity; ++c)
     dp[c] = max(dp[c], dp[c - w] + value);`,'C++17 · alternative inner loops','Use one of these two loops for each item. Bounded stock can be split into bundles and processed with the descending loop.')+
     '<p><strong>With 2D DP:</strong> for 0/1 knapsack, read <code>dp[i - 1][c - w]</code> from the previous item row, so either capacity direction works. For unbounded knapsack, the take case reads <code>dp[i][c - w]</code> from the current row, so fill capacities upward.</p>'+
-    prediction('Coin change: what decides whether 1 + 2 and 2 + 1 count separately?','Loop nesting. For unlimited coins, scan sums upward. Coins outside gives combinations, so 1 + 2 and 2 + 1 count once. Sums outside counts ordered sequences, so both count.');
+    knapsackLoopOrder();
   return explanation+trace([
     pictureStep('One item weighs 2 and is worth 3','The bag holds up to 6 weight units. Compare the same item under three quantity rules.',pictureRow('Capacity',[0,1,2,3,4,5,6])),
     pictureStep('At most one copy','Sweep down. At capacity 6, the old answer for capacity 4 has not used this item yet.',pictureRow('Best value by capacity',[0,0,3,3,3,3,3],[6],{indexed:true})),
