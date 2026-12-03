@@ -183,7 +183,25 @@ function revisionPage(key) {
 }
 
 function knapsackRevision() {
-  return trace([
+  const compare=[
+    ['0/1 · start at capacity 4','0, so dp[4] becomes 3','Capacity 2 has not been updated for this item.'],
+    ['Unlimited · start at capacity 2','3, so dp[4] becomes 6','Capacity 2 already used one copy of this item.']
+  ];
+  const explanation='<h2>Which end of the array do I start from?</h2>'+
+    '<p>Scan the <strong>DP capacity array</strong>. Keep the item loop outside. For an item of weight <code>w</code>, the update always reads the smaller cell <code>dp[c - w]</code>. The direction decides whether that cell still belongs to the previous item or has already used the current one.</p>'+
+    '<p>Start with the DP array initialized to zero, one item of weight 2 worth 3, and capacity 4. At capacity 4, both loops read <code>dp[2]</code>.</p>'+
+    '<div class="revision-table" tabindex="0" aria-label="Knapsack loop direction"><table><thead><tr><th scope="col">Capacity loop</th><th scope="col">What dp[4] reads from dp[2]</th><th scope="col">Why</th></tr></thead><tbody>'+
+    compare.map(row=>'<tr>'+row.map(cell=>'<td>'+esc(cell)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+
+    codeBlock(`// 0/1: this item is available once.
+for (int c = capacity; c >= w; --c)
+    dp[c] = max(dp[c], dp[c - w] + value);
+
+// Unbounded: the same item may be used again.
+for (int c = w; c <= capacity; ++c)
+    dp[c] = max(dp[c], dp[c - w] + value);`,'C++17 · alternative inner loops','Use one of these two loops for each item. Bounded stock can be split into bundles and processed with the descending loop.')+
+    '<p><strong>With 2D DP:</strong> for 0/1 knapsack, read <code>dp[i - 1][c - w]</code> from the previous item row, so either capacity direction works. For unbounded knapsack, the take case reads <code>dp[i][c - w]</code> from the current row, so fill capacities upward.</p>'+
+    prediction('Coin change: what decides whether 1 + 2 and 2 + 1 count separately?','Loop nesting. For unlimited coins, scan sums upward. Coins outside gives combinations, so 1 + 2 and 2 + 1 count once. Sums outside counts ordered sequences, so both count.');
+  return explanation+trace([
     pictureStep('One item weighs 2 and is worth 3','The bag holds up to 6 weight units. Compare the same item under three quantity rules.',pictureRow('Capacity',[0,1,2,3,4,5,6])),
     pictureStep('At most one copy','Sweep down. At capacity 6, the old answer for capacity 4 has not used this item yet.',pictureRow('Best value by capacity',[0,0,3,3,3,3,3],[6],{indexed:true})),
     pictureStep('At most two copies','Bundle the available copies and spend each bundle at most once. Capacity 6 can hold the two copies, worth 6.',pictureRow('Best value by capacity',[0,0,3,3,6,6,6],[6],{indexed:true})),
