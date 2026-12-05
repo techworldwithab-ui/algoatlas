@@ -217,49 +217,118 @@ const revisionQuestions = [
   ['structures','When should I traverse a tree level by level?','Use a queue for questions about depth, levels or the visible node at each level. At the start of a level, record how many nodes are in the queue. Process that many before moving on to their children.','binary tree bfs level order traversal right side view',102]
 ];
 
-function revisionQuestionCards(questions,showTopic=false) {
+const savedRevisionKey = 'algoatlas-saved-revision-v1';
+let savedRevision = new Set();
+try {
+  const saved = JSON.parse(localStorage.getItem(savedRevisionKey) || '[]');
+  if (Array.isArray(saved)) savedRevision = new Set(saved);
+} catch {}
+
+let revisionFilters = {query:'',topic:'',savedOnly:false,recall:false};
+
+function revisionQuestionCards(questions,showTopic=false,recall=false) {
   return questions.map(([topic,question,answer,,problem])=>{
     const p=byId.get(problem);
     const title=revisionTopics.find(([key])=>key===topic)[1];
-    return '<article class="card"><h3>'+esc(question)+'</h3><p>'+esc(answer)+'</p>'+
-      (showTopic?'<span class="small">'+esc(title)+'</span>':'')+
-      (p?'<div class="study-links"><a href="#problem/'+p.id+'">Practice · '+esc(p.title)+'</a></div>':'')+'</article>';
+    const link=p?'<a class="revision-practice" href="#problem/'+p.id+'">Practice · '+esc(p.title)+'</a>':'';
+    const saved=savedRevision.has(question);
+    const save='<button type="button" class="revision-save" data-revision-question="'+esc(question)+'" aria-label="Save question: '+esc(question)+'" aria-pressed="'+saved+'" onclick="toggleSavedRevision(this)">'+
+      (saved?'Saved':'Save')+'</button>';
+    const main=recall?
+      '<details><summary>'+esc(question)+'</summary><p>'+esc(answer)+'</p>'+link+'</details>':
+      '<h3>'+esc(question)+'</h3><p>'+esc(answer)+'</p>'+link;
+    return '<article class="card revision-answer"><div class="revision-answer-top">'+
+      (showTopic?'<span class="small">'+esc(title)+'</span>':'')+save+'</div>'+main+'</article>';
   }).join('');
 }
 
+function toggleSavedRevision(button) {
+  const question=button.dataset.revisionQuestion;
+  const wasSaved=savedRevision.delete(question);
+  if(!wasSaved)savedRevision.add(question);
+  try { localStorage.setItem(savedRevisionKey,JSON.stringify([...savedRevision])); } catch {}
+  button.textContent=wasSaved?'Save':'Saved';
+  button.setAttribute('aria-pressed',String(!wasSaved));
+  if(revisionFilters.savedOnly && $('revision-question-results')) {
+    filterRevisionQuestions();
+    ($('revision-question-results').querySelector('.revision-save')||$('revision-saved-only')).focus();
+  }
+}
+
 function revisionSearch(questions,query,topic) {
-  const normalize=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const normalize=value=>String(value||'').toLowerCase()
+    .replace(/\b0\s*[-–]\s*1(?=\s+bfs\b)/g,'01').replace(/[^a-z0-9]+/g,' ').trim();
   const ignored=new Set(['a','an','the','do','does','should','i','we','use','to','is','in','for','of','and','or','how','when','which','what','can','goes','go','at','my','put','difference','between','versus','vs','with','algorithm','algorithms','one']);
   const phrase=normalize(query);
   const terms=[...new Set(phrase.split(' ').filter(word=>word&&!ignored.has(word)))];
   const topicNames=new Map(revisionTopics);
-  return questions.map(row=>{
+  const ranked=questions.filter(row=>!topic||row[0]===topic).map(row=>{
     const [key,question,answer,tags,id]=row;
-    if(topic && key!==topic)return [row,0];
-    if(!terms.length)return [row,1];
     const heading=normalize(question);
     const keywords=normalize([topicNames.get(key),tags,id,byId.get(id)?.title].join(' '));
-    const explanation=normalize(answer);
-    const words=[heading,keywords,explanation].map(text=>new Set(text.split(' ')));
+    const words=[heading,keywords,normalize(answer)].map(text=>new Set(text.split(' ')));
     let score=phrase&&heading.includes(phrase)?8:0;
+    let matched=0;
     for(const word of terms) {
       const variants=[word,word.endsWith('s')?word.slice(0,-1):word+'s'];
-      if(variants.some(v=>words[0].has(v)))score+=5;
-      else if(variants.some(v=>words[1].has(v)))score+=3;
-      else if(variants.some(v=>words[2].has(v)))score+=1;
-      else return [row,0];
+      const index=words.findIndex(set=>variants.some(v=>set.has(v)));
+      if(index===-1)continue;
+      matched++;
+      score+=[5,3,1][index];
     }
-    return [row,score];
-  }).filter(([,score])=>score>0).sort((a,b)=>b[1]-a[1]).map(([row])=>row);
+    return {row,score,matched};
+  });
+  const exact=ranked.filter(result=>result.matched===terms.length);
+  const related=exact.length?exact:ranked.filter(result=>result.matched>=Math.max(2,Math.ceil(terms.length*0.6)));
+  return {partial:!exact.length&&related.length>0,rows:related.sort((a,b)=>b.score-a.score).map(({row})=>row)};
+}
+
+function showRevisionTopic(topic) {
+  $('revision-question-topic').value=topic;
+  $('revision-question-search').value='';
+  $('revision-saved-only').checked=false;
+  filterRevisionQuestions();
+}
+
+function resetRevisionSearch() {
+  showRevisionTopic('');
+  $('revision-question-search').focus();
 }
 
 function filterRevisionQuestions() {
-  const term=$('revision-question-search').value;
-  const topic=$('revision-question-topic').value;
-  const matches=revisionSearch(revisionQuestions,term,topic);
-  $('revision-question-count').textContent=matches.length+' '+(matches.length===1?'question':'questions');
-  $('revision-question-results').innerHTML=revisionQuestionCards(matches,!topic)||
-    '<p>Try a shorter search such as <strong>outer loop</strong>, <strong>fewest moves</strong> or <strong>range sum</strong>. You can also choose All topics.</p>';
+  revisionFilters={
+    query:$('revision-question-search').value,
+    topic:$('revision-question-topic').value,
+    savedOnly:$('revision-saved-only').checked,
+    recall:$('revision-recall-mode').checked
+  };
+  const {query,topic,savedOnly,recall}=revisionFilters;
+  const available=savedOnly?revisionQuestions.filter(([,question])=>savedRevision.has(question)):revisionQuestions;
+  const {rows,partial}=revisionSearch(available,query,topic);
+  $('revision-question-count').textContent=rows.length+' '+(rows.length===1?'question':'questions')+(partial?' related to your search':'');
+  $('revision-question-results').innerHTML=revisionQuestionCards(rows,!topic,recall)||
+    '<div class="card"><p>'+(savedOnly&&!available.length?'Save a question to find it here later.':'No questions match these filters.')+
+    '</p><button type="button" onclick="resetRevisionSearch()">Show all questions</button></div>';
+}
+
+function revisionHome() {
+  const {query,topic,savedOnly,recall}=revisionFilters;
+  return '<h1>Revision questions</h1><p class="lead">Find the rule you need, read why it works, then try it on a problem.</p>'+
+    '<div class="card revision-controls"><div class="study-fields">'+
+    '<label for="revision-question-search">Search by question or clue<input id="revision-question-search" type="search" value="'+esc(query)+'" placeholder="Try outer loop, fewest moves, or range sum" oninput="filterRevisionQuestions()"></label>'+
+    '<label for="revision-question-topic">Topic<select id="revision-question-topic" onchange="filterRevisionQuestions()"><option value="">All topics</option>'+
+    revisionTopics.map(([key,title])=>'<option value="'+key+'"'+(topic===key?' selected':'')+'>'+esc(title)+'</option>').join('')+'</select></label></div>'+
+    '<div class="revision-shortcuts" aria-label="Popular topics">'+
+    [['knapsack','Knapsack loops'],['graph','Graph traversal'],['paths','Shortest paths'],['windows','Sliding windows']].map(([key,title])=>
+      '<button type="button" onclick="showRevisionTopic(\''+key+'\')">'+title+'</button>').join('')+'</div>'+
+    '<div class="revision-options"><label><input id="revision-saved-only" type="checkbox" onchange="filterRevisionQuestions()"'+(savedOnly?' checked':'')+'> Saved only</label>'+
+    '<label><input id="revision-recall-mode" type="checkbox" onchange="filterRevisionQuestions()"'+(recall?' checked':'')+'> Hide answers to test myself</label></div></div>'+
+    '<p class="small" id="revision-question-count" aria-live="polite"></p>'+
+    '<div class="revision-answer-list" id="revision-question-results"></div>'+
+    '<details class="card"><summary>Browse topic guides</summary><div class="labgrid">'+revisionGuides.map(([key,title,intro])=>
+      '<a class="lab-card" href="#revision/'+key+'"><strong>'+esc(title)+'</strong><span>'+esc(intro)+'</span></a>').join('')+'</div></details>'+
+    '<details class="card"><summary>Browse all 28 curriculum chapters</summary><div class="labgrid">'+C.map(ch=>
+      '<a class="lab-card" href="#revision/'+ch.n+'"><strong>'+esc(ch.name)+'</strong></a>').join('')+'</div></details>';
 }
 
 function revisionPage(key) {
@@ -272,7 +341,7 @@ function revisionPage(key) {
       key==='paths'?'<a href="#revision/graph">Read about BFS, DFS and dependencies</a>':'';
     return '<div class="crumb"><a href="#revision">Revision questions</a></div><h1>'+esc(title)+'</h1><p class="lead">'+esc(intro)+'</p>'+
       '<div class="study-links">'+graphLink+'</div>'+
-      '<div class="grid">'+revisionQuestionCards(questions)+'</div>'+
+      '<div class="revision-answer-list">'+revisionQuestionCards(questions)+'</div>'+
       '<details class="card"><summary>Open comparison table and worked example</summary>'+
       '<div class="revision-table" tabindex="0" aria-label="Algorithm comparison"><table><thead><tr><th scope="col">When you see</th><th scope="col">Use</th><th scope="col">Remember why</th></tr></thead><tbody>'+
       choices.map(row=>'<tr>'+row.map(cell=>'<td>'+esc(cell)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+
@@ -285,21 +354,11 @@ function revisionPage(key) {
     return '<div class="crumb"><a href="#revision">Revision questions</a></div><h1>'+esc(c.name)+'</h1>'+
       '<p class="lead">'+esc(c.concept)+'</p><div class="note"><strong>Rule to remember</strong>'+esc(c.rule)+'</div>'+
       '<h2>What common mistake should I watch for?</h2><p>'+esc(c.pit)+'</p>'+
-      '<div class="grid">'+revisionQuestionCards(questions)+'</div>'+
+      '<div class="revision-answer-list">'+revisionQuestionCards(questions)+'</div>'+
       '<details class="card"><summary>Open the worked example</summary>'+trace(c.trace,'Review the algorithm step by step')+'</details>'+
       '<div class="study-links"><a href="#templates/chapter-'+c.n+'">Open the C++ template</a><a href="#chapter/'+c.n+'">Review practice problems</a></div>';
   }
-  return '<h1>Revision questions</h1><p class="lead">Read quick answers about which algorithm to use and how to write it.</p>'+
-    '<div class="card"><div class="study-fields">'+
-    '<label for="revision-question-search">Search by question or clue<input id="revision-question-search" type="search" placeholder="Try outer loop, fewest moves, or range sum" oninput="filterRevisionQuestions()"></label>'+
-    '<label for="revision-question-topic">Topic<select id="revision-question-topic" onchange="filterRevisionQuestions()"><option value="">All topics</option>'+
-    revisionTopics.map(([key,title])=>'<option value="'+key+'">'+esc(title)+'</option>').join('')+'</select></label></div></div>'+
-    '<p class="small" id="revision-question-count" aria-live="polite">'+revisionQuestions.length+' questions</p>'+
-    '<div class="grid" id="revision-question-results">'+revisionQuestionCards(revisionQuestions,true)+'</div>'+
-    '<details class="card"><summary>Browse topic guides</summary><div class="labgrid">'+revisionGuides.map(([key,title,intro])=>
-      '<a class="lab-card" href="#revision/'+key+'"><strong>'+esc(title)+'</strong><span>'+esc(intro)+'</span></a>').join('')+'</div></details>'+
-    '<details class="card"><summary>Browse all 28 curriculum chapters</summary><div class="labgrid">'+C.map(ch=>
-      '<a class="lab-card" href="#revision/'+ch.n+'"><strong>'+esc(ch.name)+'</strong></a>').join('')+'</div></details>';
+  return revisionHome();
 }
 
 function knapsackLoopOrder() {
