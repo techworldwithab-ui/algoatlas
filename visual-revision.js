@@ -314,7 +314,7 @@ function filterRevisionQuestions() {
 function revisionHome() {
   const {query,topic,savedOnly,recall}=revisionFilters;
   return '<h1>Revision questions</h1><p class="lead">Find the rule you need, read why it works, then try it on a problem.</p>'+
-    '<p><a href="#revision/quant">Quant interview practice · visual worked examples</a></p>'+
+    '<p><a href="#quant">Quant interview practice · visual worked examples</a></p>'+
     '<div class="card revision-controls"><div class="study-fields">'+
     '<label for="revision-question-search">Search by question or clue<input id="revision-question-search" type="search" value="'+esc(query)+'" placeholder="Try outer loop, fewest moves, or range sum" oninput="filterRevisionQuestions()"></label>'+
     '<label for="revision-question-topic">Topic<select id="revision-question-topic" onchange="filterRevisionQuestions()"><option value="">All topics</option>'+
@@ -333,7 +333,7 @@ function revisionHome() {
 }
 
 function revisionPage(key) {
-  if (key === "quant" || key?.startsWith("quant-")) return quantPractice(key);
+  if (key === "quant" || key?.startsWith("quant-")) return quantPractice(key === "quant" ? undefined : key.slice(6));
   const guide=revisionGuides.find(row=>row[0]===key);
   if (guide) {
     const [,title,intro,choices,problem,lab]=guide;
@@ -504,16 +504,16 @@ const quantExamples = [
 ];
 
 function quantPractice(key) {
-  const item = quantExamples.find(([slug]) => key === 'quant-' + slug);
+  const item = quantExamples.find(([slug]) => key === slug);
   if (!item) {
-    return '<div class="crumb"><a href="#revision">Revision questions</a></div><h1>Quant interview practice</h1>' +
+    return '<div class="crumb"><a href="#home">AlgoAtlas</a></div><h1>Quant interviews</h1>' +
       '<p class="lead">Original visual exercises for readers of Xinfeng Zhou’s <em>A Practical Guide to Quantitative Finance Interviews</em> (2020). Pick a question, predict the next step, then try a variation.</p>' +
-      '<div class="lab-grid">' + quantExamples.map(([slug,topic,title]) =>
-        '<a class="lab-card" href="#revision/quant-' + slug + '"><strong>' + esc(title) + '</strong><span>' + esc(topic) + '</span></a>').join('') + '</div>';
+      '<h2>All quant problems (' + quantExamples.length + ')</h2><div class="labgrid">' + quantExamples.map(([slug,topic,title]) =>
+        '<a class="lab-card" href="#quant/' + slug + '"><strong>' + esc(title) + '</strong><span>' + esc(topic) + '</span></a>').join('') + '</div>';
   }
   const [,topic,title,prompt,steps,variation,answer] = item;
-  return '<div class="crumb"><a href="#revision/quant">Quant interview practice</a> · '+esc(topic)+'</div><h1>'+esc(title)+'</h1><p class="lead">'+esc(prompt)+'</p>' +
+  return '<div class="crumb"><a href="#quant">Quant interview practice</a> · '+esc(topic)+'</div><h1>'+esc(title)+'</h1><p class="lead">'+esc(prompt)+'</p>' +
     trace(steps.map(([heading,note,label,values,active]) => pictureStep(heading,note,pictureRow(label,values,active))), 'Work through the solution') +
     '<section class="card"><h2>Try a variation</h2><p>'+esc(variation)+'</p><details><summary>Check your reasoning</summary><p>'+esc(answer)+'</p></details></section>' +
-    '<a href="#revision/quant">Choose another quant question</a>';
+    '<a href="#quant">Choose another quant question</a>';
 }
