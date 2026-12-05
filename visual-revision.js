@@ -314,6 +314,7 @@ function filterRevisionQuestions() {
 function revisionHome() {
   const {query,topic,savedOnly,recall}=revisionFilters;
   return '<h1>Revision questions</h1><p class="lead">Find the rule you need, read why it works, then try it on a problem.</p>'+
+    '<p><a href="#revision/quant">Quant interview practice · visual worked examples</a></p>'+
     '<div class="card revision-controls"><div class="study-fields">'+
     '<label for="revision-question-search">Search by question or clue<input id="revision-question-search" type="search" value="'+esc(query)+'" placeholder="Try outer loop, fewest moves, or range sum" oninput="filterRevisionQuestions()"></label>'+
     '<label for="revision-question-topic">Topic<select id="revision-question-topic" onchange="filterRevisionQuestions()"><option value="">All topics</option>'+
@@ -332,6 +333,7 @@ function revisionHome() {
 }
 
 function revisionPage(key) {
+  if (key === "quant" || key?.startsWith("quant-")) return quantPractice(key);
   const guide=revisionGuides.find(row=>row[0]===key);
   if (guide) {
     const [,title,intro,choices,problem,lab]=guide;
@@ -448,3 +450,70 @@ solutionScenes[42]=(()=>{
     skyline('Add the pockets','The shaded positions hold 1 + 1 + 2 + 1 + 1 = 6 units in total.',[2,4,5,6,9])
   ];
 })();
+
+// Original examples for the subject areas in Zhou's 2020 quant interview guide.
+const quantExamples = [
+  ['parity','Brain teasers','Can the lights all go dark?',
+    'Five lights show ON, ON, ON, OFF, OFF. Each move flips two different lights. Can you switch them all off?',
+    [['Try a move','Turn off two lit lights. Three lit lights become one.','Lights',['On','Off','Off','Off','Off'],[1,2]],
+     ['Try a different pair','Flip one lit light and one dark light. The light moves, but the count stays at one.','Lights',['Off','On','Off','Off','Off'],[0,1]],
+     ['Count what can change','Every pair flip changes the number lit by −2, 0 or +2. An odd count always stays odd. Zero is even, so the target is unreachable.','Change in count',['−2','0','+2'],[0,1,2]]],
+    'What if four lights start on?','Flip two lit lights twice. Four becomes two, then zero.'],
+  ['bayes','Probability','Which feed sent the late quote?',
+    'Feed A sends 80% of quotes and 1% of its quotes arrive late. Feed B sends the rest and 5% of its quotes arrive late. Given a late quote, how likely is B?',
+    [['Build a batch','Use 1,000 quotes so the percentages turn into counts.','Quotes by feed',['A: 800','B: 200'],[]],
+     ['Keep only late quotes','A contributes 800 × 0.01 = 8 late quotes. B contributes 200 × 0.05 = 10.','Late quotes',['A: 8','B: 10'],[0,1]],
+     ['Choose the denominator','You already know the quote is late. Among the 18 late quotes, 10 came from B. The probability is 10/18, about 55.6%.','Late sample',['8 from A','10 from B'],[1]]],
+    'If both feeds send half the quotes, what changes?','In 1,000 quotes, expect 5 late from A and 25 from B. B now accounts for 25/30, about 83.3%.'],
+  ['optimize','Calculus','Where does revenue peak?',
+    'At price p, demand is 60 − 2p units. For prices from 0 to 30, which price gives the largest revenue?',
+    [['Write the objective','Revenue is price times units sold, so R(p) = 60p − 2p².','Price × demand',['0 × 60','15 × 30','30 × 0'],[]],
+     ['Find the turning point','The slope is 60 − 4p. It becomes zero at p = 15 and changes from positive to negative there.','Slope at p = 10, 15, 20',['+20','0','−20'],[1]],
+     ['Check the allowed prices','Revenue at either endpoint is zero. At 15 it is 450. The downward-opening curve makes 15 the maximum.','Revenue at p = 0, 15, 30',['0','450','0'],[1]]],
+    'What if the price must be at least 20?','Revenue falls throughout [20,30], so choose the boundary price 20. Revenue is 400.'],
+  ['covariance','Linear algebra','How risky is a two-asset mix?',
+    'Two one-period returns have variances 4 and 9 in squared percentage points, with covariance zero. What is the variance if half the money goes into each?',
+    [['Weight each return','The portfolio return is 0.5A + 0.5B. Scaling a return by half scales its variance by one quarter.','Squared weights',['A: 0.25','B: 0.25'],[0,1]],
+     ['Collect the contributions','Multiply each variance by its squared weight. The cross term is 2 × 0.5 × 0.5 × covariance.','Variance terms',['A: 1','B: 2.25','Cross: 0'],[]],
+     ['Add the terms','Portfolio variance is 3.25 squared percentage points. Its standard deviation is √3.25, about 1.80 percentage points.','Portfolio variance',['1 + 2.25 + 0','3.25'],[1]]],
+    'If covariance rises to 2, what happens?','The cross term becomes 1. Portfolio variance rises to 4.25.'],
+  ['walk','Stochastic processes','Which boundary wins?',
+    'A fair walk starts at 1. Each step adds or subtracts 1. It stops at 0 or 3. What is the chance it reaches 3 first?',
+    [['Fix the boundaries','Write h(i) for the chance of reaching 3 first from i. At 0 you have already lost. At 3 you have already won.','Position 0, 1, 2, 3',['0','?','?','1'],[0,3]],
+     ['Condition on one move','From 1, the next position is 0 or 2 with equal probability. From 2, it is 1 or 3.','First-step equations',['h(1) = h(2)/2','h(2) = (h(1)+1)/2'],[0,1]],
+     ['Substitute','Replace h(2) in the first equation. Then 4h(1) = h(1)+1, so h(1) = 1/3.','Chance from each position',['0','1/3','2/3','1'],[1]]],
+    'What changes if the walk starts at 2?','Use the second equation. Half the time you win immediately, and half the time you return to 1. The result is 2/3.'],
+  ['ito','Stochastic calculus','Why does a squared walk gain a time term?',
+    'Let W be standard Brownian motion. At time t its observed value is x. What is the conditional mean of its square a short time h later?',
+    [['Split off the new noise','Write the future value as x + Z. Given the current value, the independent increment Z has mean zero and variance h.','Increment facts',['E[Z] = 0','E[Z²] = h'],[]],
+     ['Expand the square','The cross term averages to zero. The squared increment has positive mean h.','Conditional mean by term',['x²','2x E[Z] = 0','E[Z²] = h'],[2]],
+     ['Put it together','The conditional mean is x² + h. This is the time contribution in the Itô rule d(W²) = 2W dW + dt.','Mean after time h',['Current square: x²','Gain: h'],[1]]],
+    'If x = 2 and h = 0.25, what should you expect?','The mean of the future square is 4.25. The square of the future mean is only 4.'],
+  ['replicate','Financial mathematics','Can you build the same payoff?',
+    'In a one-period model a stock costs 10 and ends at 14 or 8. Cash earns zero interest. Assume frictionless trading and borrowing. What is a fair price for a claim paying 6 in the up state and 0 in the down state?',
+    [['Match the gap','The two stock outcomes differ by 6. The two claim payments also differ by 6. One share supplies exactly the required difference.','Up and down stock values',['14','8'],[0,1]],
+     ['Shift both outcomes','Borrow 8 and buy one share. Repaying 8 leaves exactly the promised payment in either state.','After repaying 8',['Up: 14 − 8 = 6','Down: 8 − 8 = 0'],[0,1]],
+     ['Price the copy','The portfolio costs 10 − 8 = 2 today. Identical future cash flows must have the same price in this no-arbitrage model.','Cost today',['Share: +10','Borrow: −8','Net: 2'],[2]]],
+    'What if the claim pays 3 up and 0 down?','Scale the portfolio by half. Buy half a share and borrow 4. Its cost is 1.'],
+  ['stream','Programming','Can you sample a price with constant memory?',
+    'Prices arrive one at a time. You cannot store the stream and you do not know when it ends. How can you keep one arrival uniformly at random?',
+    [['Keep the first arrival','With just one price, keep it with probability one. Sample arrivals by position, even when prices repeat.','Arrival selected',['First: 1'],[0]],
+     ['Choose on arrival','On the kth arrival, draw a uniform integer from 1 to k. Replace your sample exactly when the draw is 1.','At arrival 3',['Keep previous: 2/3','Replace: 1/3'],[1]],
+     ['Check an old arrival','Before step k an old arrival has chance 1/(k−1). Multiply by its survival chance (k−1)/k to get 1/k. The new arrival has that same chance. One stored price and one counter suffice.','After three arrivals',['First: 1/3','Second: 1/3','Third: 1/3'],[0,1,2]]],
+    'What goes wrong if you always replace with probability one half?','After three arrivals the chances are 1/4, 1/4 and 1/2. The newest price is favored.']
+];
+
+function quantPractice(key) {
+  const item = quantExamples.find(([slug]) => key === 'quant-' + slug);
+  if (!item) {
+    return '<div class="crumb"><a href="#revision">Revision questions</a></div><h1>Quant interview practice</h1>' +
+      '<p class="lead">Original visual exercises for readers of Xinfeng Zhou’s <em>A Practical Guide to Quantitative Finance Interviews</em> (2020). Pick a question, predict the next step, then try a variation.</p>' +
+      '<div class="lab-grid">' + quantExamples.map(([slug,topic,title]) =>
+        '<a class="lab-card" href="#revision/quant-' + slug + '"><strong>' + esc(title) + '</strong><span>' + esc(topic) + '</span></a>').join('') + '</div>';
+  }
+  const [,topic,title,prompt,steps,variation,answer] = item;
+  return '<div class="crumb"><a href="#revision/quant">Quant interview practice</a> · '+esc(topic)+'</div><h1>'+esc(title)+'</h1><p class="lead">'+esc(prompt)+'</p>' +
+    trace(steps.map(([heading,note,label,values,active]) => pictureStep(heading,note,pictureRow(label,values,active))), 'Work through the solution') +
+    '<section class="card"><h2>Try a variation</h2><p>'+esc(variation)+'</p><details><summary>Check your reasoning</summary><p>'+esc(answer)+'</p></details></section>' +
+    '<a href="#revision/quant">Choose another quant question</a>';
+}
