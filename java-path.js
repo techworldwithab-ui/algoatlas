@@ -250,6 +250,117 @@ class Main {
     ['Initialize','The superclass stores the validated size. An empty input would have thrown before reaching super.','Batch.size = 2']],{version:25,feature:'Java 25',standalone:true}]
 );
 
+javaPath[0].lessons.splice(2,0,
+  ['var','When to use var','What element type does Java infer from an empty diamond?',`var names = new ArrayList<String>();
+names.add("Mira");
+var loose = new ArrayList<>();
+loose.add("Mira");
+loose.add(7);
+System.out.println(names.get(0).length() + " " + loose.size());`,'4 2',[
+    ['Read the right side','For a local declaration, the compiler infers the type once from the initializer. new ArrayList<String>() supplies the element type.','names → ArrayList<String>'],
+    ['Spot the missing type','With var and an empty diamond there is no target element type. Here loose becomes ArrayList<Object>.','loose → ArrayList<Object>'],
+    ['Choose deliberately','Use var when the initializer makes the type clear. Write the type for a field, return type or ordinary method parameter. A bare null or lambda cannot initialize var.','length = 4','size = 2']]]
+);
+const javaConcurrency = {title:'Multithreading',lessons:[]};
+const workerTopics = ['threads','futures','virtual'];
+javaConcurrency.lessons = javaPath[2].lessons.filter(([slug])=>workerTopics.includes(slug));
+javaPath[2].lessons = javaPath[2].lessons.filter(([slug])=>!workerTopics.includes(slug));
+javaPath[2].title = 'Everyday APIs and memory';
+javaPath.splice(3,0,javaConcurrency);
+javaConcurrency.lessons.push(
+  ['locks','Mutexes, atomics and lock ordering','How do you move a unit between accounts without deadlock?',`Account low = new Account(1, 3);
+Account high = new Account(2, 4);
+Thread a = Thread.startVirtualThread(() -> move(low, high));
+Thread b = Thread.startVirtualThread(() -> move(high, low));
+a.join();
+b.join();
+System.out.println(low.balance + " " + high.balance);`,'3 4',[
+    ['Identify a cycle','If each worker locks its source first, A can hold low while waiting for high and B can hold high while waiting for low.','A owns low','B owns high'],
+    ['Choose one order','Give accounts distinct immutable IDs. Every transfer locks the smaller ID first, including transfers going in the opposite direction.','both acquire low first','then high'],
+    ['Finish the pair','Both balances change under both locks. After both workers join, the opposite moves cancel. Two independent atomic updates would leave a gap.','low = 3','high = 4']],{members:`static class Account {
+    final int id;
+    int balance;
+    Account(int id, int balance) { this.id = id; this.balance = balance; }
+}
+static void move(Account from, Account to) {
+    var first = from.id < to.id ? from : to;
+    var second = first == from ? to : from;
+    synchronized (first) {
+        synchronized (second) { from.balance--; to.balance++; }
+    }
+}`}],
+  ['queue','Producer and consumer','What happens when a bounded queue fills up?',`var queue = new java.util.concurrent.ArrayBlockingQueue<String>(1);
+var producer = Thread.startVirtualThread(() -> {
+    try {
+        queue.put("A");
+        queue.put("B");
+    } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+    }
+});
+System.out.println(queue.take());
+System.out.println(queue.take());
+producer.join();`,'A\nB',[
+    ['Publish A','The queue holds at most one item. A is published first.','queue [A]'],
+    ['Make space','If the producer reaches its second put before a take, it waits. Taking A frees the slot.','consumer takes A','slot free'],
+    ['Deliver B','A blocked producer can now insert B. FIFO order determines the output in either scheduling order.','queue [B]','consumer takes B']]],
+  ['permits','Semaphores and thread coordination','How can B wait until A has printed?',`var ready = new java.util.concurrent.Semaphore(0);
+var b = Thread.startVirtualThread(() -> {
+    try {
+        ready.acquire();
+        System.out.println("B");
+    } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+    }
+});
+System.out.println("A");
+ready.release();
+b.join();`,'A\nB',[
+    ['Start at zero','A permit represents permission to proceed. With zero permits a worker calling acquire waits.','permits = 0'],
+    ['Signal once','Main prints A before releasing. If B has not reached acquire yet, the permit remains available.','A printed','release'],
+    ['Consume','B acquires the permit and prints. A semaphore can also limit simultaneous users by starting with several permits.','acquire','B printed']]],
+  ['cancel','Interruption and shutdown','How can a worker waiting on a latch respond to cancellation?',`var gate = new java.util.concurrent.CountDownLatch(1);
+var worker = Thread.startVirtualThread(() -> {
+    try {
+        gate.await();
+    } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        System.out.println("Stopped");
+    }
+});
+worker.interrupt();
+worker.join();`,'Stopped',[
+    ['Wait','The gate starts closed. await can respond to interruption even if interrupt arrives just before the wait.','gate = 1'],
+    ['Request cancellation','interrupt signals the worker. The interruptible wait throws InterruptedException and clears its interrupt status.','await exits'],
+    ['Finish','The handler restores the status and returns. join waits until the worker has finished cleaning up.','Stopped','worker done']]]
+);
+
+javaConcurrency.lessons.splice(5,0,
+  ['monitor','wait, notifyAll and guarded conditions','Why do we check the condition again after waking?',`var box = new Mailbox();
+var reader = Thread.startVirtualThread(() -> {
+    try {
+        System.out.println(box.receive());
+    } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+    }
+});
+box.deliver("hello");
+reader.join();`,'hello',[
+    ['Check','The reader locks the mailbox and checks whether a message exists. If the message arrived earlier, it can skip waiting.','lock mailbox','check message'],
+    ['Wait and signal','wait releases the mailbox monitor while waiting. The writer takes the same monitor, sets the message, and calls notifyAll.','reader waiting','writer stores hello'],
+    ['Recheck','After reacquiring the monitor, the reader tests again. A wakeup can be spurious or another reader may already have taken the item.','message exists','consume hello']],{members:`static class Mailbox {
+    private String message;
+    synchronized void deliver(String text) {
+        message = text;
+        notifyAll();
+    }
+    synchronized String receive() throws InterruptedException {
+        while (message == null) wait();
+        String result = message;
+        message = null;
+        return result;
+    }
+}`}]);
 const javaLessons = javaPath.flatMap(group => group.lessons);
 function javaSource(lesson) {
   const body = lesson[3], options = lesson[6] || {};
@@ -266,9 +377,11 @@ function javaSource(lesson) {
 }
 
 function javaPage(key) {
+  if (key === 'multithreading') return '<div class="crumb"><a href="#java">Learn Java</a></div><h1>Multithreading</h1><p class="lead">Start by sharing one counter. Then follow workers as they wait for space, exchange a signal, and shut down.</p><div class="labgrid">' +
+    javaConcurrency.lessons.map(([slug,title,question])=>'<a class="lab-card" href="#java/'+slug+'"><strong>'+esc(title)+'</strong><span>'+esc(question)+'</span></a>').join('')+'</div>';
   const index = javaLessons.findIndex(([slug]) => slug === key);
   if (index < 0) return '<h1>Learn Java</h1><p class="lead">Read a short program, predict its output, then step through what the JVM does.</p>' +
-    '<div class="study-links"><a href="#java/main">Start with your first program →</a><a href="#lld">Practice Java low-level design</a></div>' +
+    '<div class="study-links"><a href="#java/main">Start with your first program →</a><a href="#java/maps">Compare map iteration</a><a href="#java/var">When to use var</a><a href="#java/multithreading">Multithreading</a><a href="#lld">Practice Java low-level design</a></div>' +
     javaPath.map((group,i) => '<details class="card"'+(i===0?' open':'')+'><summary><strong>'+esc(group.title)+'</strong> · '+group.lessons.length+' lessons</summary><div class="labgrid">'+group.lessons.map(([slug,title,question]) =>
       '<a class="lab-card" href="#java/'+slug+'"><strong>'+esc(title)+'</strong><span>'+esc(question)+'</span></a>').join('')+'</div></details>').join('') +
     '<p><a href="https://dev.java/learn/">Java learning guides</a> · <a href="https://docs.oracle.com/en/java/javase/27/language/java-language-changes-release.html">Language changes by release</a></p>';
@@ -283,8 +396,128 @@ function javaPage(key) {
     '<pre class="codeblock" id="java-example"><code>'+highlight(source)+'</code></pre>' +
     '<details class="card"><summary>Check your predicted output</summary><pre>'+esc(output)+'</pre></details>'+
     trace(frames,'Walk through the program')+
+    javaCompare(...javaWays[key])+
+    (key === 'maps' ? javaCompare('Count repeated words','var counts = new HashMap<String, Integer>();\nString word = "red";',[
+      ['Read and update','counts.put(word, counts.getOrDefault(word, 0) + 1);','An absent word starts at zero. This makes the arithmetic explicit.'],
+      ['Merge','counts.merge(word, 1, Integer::sum);','An absent word starts at one. An existing count increases by one. Both examples here use a single-threaded HashMap.']
+    ]) : '')+
+    (javaConcurrency.lessons.includes(lesson)?'<p><a href="#java/multithreading">All multithreading lessons</a></p>':'')+
     '<p>Save the program as <code>Main.java</code> and run <code>'+esc(run)+'</code>.</p>'+
     '<div class="study-links"><a href="#java">All Java lessons</a>'+
     (index>0?'<a href="#java/'+javaLessons[index-1][0]+'">← '+esc(javaLessons[index-1][1])+'</a>':'')+
     (index+1<javaLessons.length?'<a href="#java/'+javaLessons[index+1][0]+'">'+esc(javaLessons[index+1][1])+' →</a>':'<a href="#lld">Continue to Java design →</a>')+'</div>';
+}
+
+// Each comparison isolates the part of the program that changes.
+const javaWays = {
+  monitor: ['Wait for one message','',[
+    ['Guard the condition','synchronized (box) {\n    while (box.message == null) box.wait();\n    // Read and clear the message while holding the monitor.\n}','The condition and the notification must use the same monitor. This one-message example assumes one delivery.'],
+    ['Use a blocking queue','var inbox = new ArrayBlockingQueue<String>(1);\n// Writer: inbox.put("hello");\n// Reader: String text = inbox.take();','Choose a queue when multiple messages need buffering and a full slot should block the writer.']]],
+
+  main: ['Print a greeting','String name = "Mira";',[
+    ['Join two strings','System.out.println("Hello, " + name);','Concatenation keeps a short greeting easy to read.'],
+    ['Format a message','System.out.printf("Hello, %s%n", name);','Use placeholders when several values share a layout. %n ends the line.']]],
+  numbers: ['Keep the fraction','int total = 7;',[
+    ['Use a decimal literal','double average = total / 2.0;','Good when the divisor is a known constant.'],
+    ['Cast before dividing','int parts = 2;\ndouble average = (double) total / parts;','Use this when both inputs arrive as integers. Casting the result is too late.']]],
+  var: ['Declare a list of strings','',[
+    ['Expose the interface','List<String> names = new ArrayList<>();','Choose this when readers should see the List contract or the implementation might change.'],
+    ['Infer the concrete type','var names = new ArrayList<String>();','Use this when the constructor already tells the reader the type.'],
+    ['Infer from a factory','var names = List.of("Mira");','The factory returns an unmodifiable List<String>. Use this for fixed values.']]],
+  loops: ['Sum the even numbers','int[] values = {2, 5, 8};',[
+    ['Enhanced for','int sum = 0;\nfor (int n : values) if (n % 2 == 0) sum += n;','Use when you only need the value.'],
+    ['Index loop','int sum = 0;\nfor (int i = 0; i < values.length; i++) {\n    if (values[i] % 2 == 0) sum += values[i];\n}','Use when the index or a neighbouring element matters.'],
+    ['Primitive stream','int sum = Arrays.stream(values).filter(n -> n % 2 == 0).sum();','Useful when filtering and summing form part of a pipeline.']]],
+  references: ['Produce an updated array','int[] scores = {3};',[
+    ['Edit the shared object','int[] result = scores;\nresult[0]++;','Both names see 4. Choose this when callers expect mutation.'],
+    ['Copy before editing','int[] result = scores.clone();\nresult[0]++;','The original still holds 3. For nested arrays clone copies only the outer array.']]],
+  strings: ['Compare two strings','String a = "go", b = "go";',[
+    ['Known non-null value','boolean same = a.equals(b);','Use when the receiver is guaranteed to exist.'],
+    ['Nullable values','boolean same = Objects.equals(a, b);','Works even when either value is null. Two null values compare equal.'],
+    ['Match a constant','boolean matches = "go".equals(b);','A literal is a safe receiver when checking one expected value.']]],
+  input: ['Read a whole number from one line','String line = "42";',[
+    ['Parse the whole line','int n = Integer.parseInt(line.trim());','Best when one entire line must contain one integer. Extra tokens are rejected.'],
+    ['Read a token','try (var scanner = new Scanner(line)) {\n    int n = scanner.nextInt();\n}','Useful when input contains several whitespace-separated tokens.']]],
+  objects: ['Implement a one-method interface','',[
+    ['Named implementation','Fee fee = new FlatFee(3);','Choose a class when the object has fields, validation, or several related operations.'],
+    ['Lambda','Fee fee = () -> 3;','For this single-abstract-method interface the lambda supplies amount() directly.']]],
+  lists: ['Create a list with two initial values','',[
+    ['Fixed contents','var names = List.of("Ana", "Bo");','Short and unmodifiable. Adding or replacing an element throws.'],
+    ['Growable copy','var names = new ArrayList<>(List.of("Ana", "Bo"));','Use when the next step needs add, remove or set.'],
+    ['Build incrementally','List<String> names = new ArrayList<>();\nnames.add("Ana");\nnames.add("Bo");','Use when values arrive one at a time.']]],
+  maps: ['Print every key and value','Map<String, Integer> counts = new LinkedHashMap<>();\ncounts.put("red", 2);\ncounts.put("blue", 1);',[
+    ['Typed entry loop','for (Map.Entry<String, Integer> entry : counts.entrySet()) {\n    System.out.println(entry.getKey() + " " + entry.getValue());\n}','Read this first to learn what entrySet() contains. A LinkedHashMap makes the example print red before blue.'],
+    ['Entry loop with var','for (var entry : counts.entrySet()) {\n    System.out.println(entry.getKey() + " " + entry.getValue());\n}','Same loop and same static type, with less repetition. Choose this when you need break or continue.'],
+    ['Two-argument forEach','counts.forEach((word, count) ->\n    System.out.println(word + " " + count));','Concise when you use both parts and visit every entry. Use keySet() or values() when you only need one part.']]],
+  generics: ['Add values from a numeric list','List<Integer> items = List.of(2, 3);',[
+    ['Read through Number','double result = 0;\nfor (Number item : items) result += item.doubleValue();','Makes the conversion explicit and works inside a method accepting List<? extends Number>.'],
+    ['Use a method reference','double result = items.stream().mapToDouble(Number::doubleValue).sum();','Useful for combining conversion with other stream operations.']]],
+  ordering: ['Compare by length, then alphabetically','',[
+    ['Write both comparisons','Comparator<String> order = (a, b) -> {\n    int byLength = Integer.compare(a.length(), b.length());\n    return byLength == 0 ? a.compareTo(b) : byLength;\n};','Useful for custom tie rules.'],
+    ['Compose smaller comparators','Comparator<String> order = Comparator.comparingInt(String::length)\n    .thenComparing(Comparator.naturalOrder());','Shorter when the ordering can be described as a sequence of keys.']]],
+  files: ['Read text from a small file','Path path = Path.of("notes.txt"); // Existing UTF-8 text file',[
+    ['Read all at once','String text = Files.readString(path);','Choose this when the whole file fits comfortably in memory.'],
+    ['Read one line at a time','try (var reader = Files.newBufferedReader(path)) {\n    String line;\n    while ((line = reader.readLine()) != null) {\n        System.out.println(line);\n    }\n}','Choose streaming for larger files. readLine removes line separators.']]],
+  streams: ['Find the square of the first odd value','var nums = List.of(2, 5, 8);',[
+    ['Loop and exit','int result = -1;\nfor (int n : nums) {\n    if (n % 2 != 0) { result = n * n; break; }\n}','An explicit break makes the stopping point easy to debug.'],
+    ['Lazy pipeline','int result = nums.stream().filter(n -> n % 2 != 0)\n    .map(n -> n * n).findFirst().orElse(-1);','Read it as select, transform, then take the first match.']]],
+  heap: ['Give another variable a list','var source = new ArrayList<>(List.of("A"));',[
+    ['Share','var other = source;','Both names refer to the same list.'],
+    ['Shallow copy','var other = new ArrayList<>(source);','Each list can grow independently. The elements themselves are shared.'],
+    ['Unmodifiable snapshot','var other = List.copyOf(source);','Protects the list structure from later edits. Mutable elements still need their own copying policy.']]],
+  threads: ['Protect a counter increment','',[
+    ['Lock a method','synchronized void increment() { value++; }','Inside a counter class with an int field named value. Useful when several fields must change together.'],
+    ['Use an atomic integer','var count = new java.util.concurrent.atomic.AtomicInteger();\ncount.incrementAndGet();','A compact choice for one independently updated integer. Reads use get().']]],
+  futures: ['Get a result from work on an executor','var pool = Executors.newSingleThreadExecutor(); // Shut down after use.',[
+    ['Submit and wait','try {\n    var answer = pool.submit(() -> 7 * 3);\n    System.out.println(answer.get());\n} finally { pool.shutdown(); }','Use Future.get() for one result. It may throw InterruptedException or ExecutionException.'],
+    ['Compose stages','try {\n    var answer = CompletableFuture.supplyAsync(() -> 7, pool)\n        .thenApply(n -> n * 3);\n    System.out.println(answer.join());\n} finally { pool.shutdown(); }','Choose stages when later work depends on an earlier result.']]],
+  virtual: ['Start one virtual worker','Runnable work = () -> System.out.println("done");',[
+    ['Start immediately','var worker = Thread.startVirtualThread(work);\nworker.join();','Shortest when no custom name or builder settings are needed.'],
+    ['Name the worker','var worker = Thread.ofVirtual().name("loader").start(work);\nworker.join();','Choose the builder for a useful thread name in diagnostics.']]],
+  locks: ['Protect one critical section','// Both workers share the same Account object.\n// For the explicit version they also share one ReentrantLock named lock.',[
+    ['Intrinsic lock','synchronized (account) {\n    account.balance++;\n}','The JVM releases the monitor when the block exits, including exceptional exits.'],
+    ['Explicit lock','lock.lock();\ntry { account.balance++; }\nfinally { lock.unlock(); }','Use a shared ReentrantLock when you also need timed acquisition, interruptible acquisition or multiple conditions. Every participant must use the same lock.']]],
+  queue: ['Insert work into a full bounded queue','var queue = new ArrayBlockingQueue<String>(1);\nqueue.add("A");',[
+    ['Check immediately','boolean accepted = queue.offer("B");','Returns false immediately here. The caller decides whether to retry or reject.'],
+    ['Wait up to a limit','boolean accepted = queue.offer("B", 50, TimeUnit.MILLISECONDS);','Useful when the producer has a deadline.'],
+    ['Wait for space','queue.put("B");','Use when a separate consumer is running and backpressure is intended. Without a consumer or interruption, this call waits indefinitely.']]],
+  permits: ['Wait for a one-time signal','',[
+    ['Reusable permit','var ready = new Semaphore(0);\n// Signaller: ready.release();\n// Worker:    ready.acquire();','Each acquire consumes a permit. Each release can enable another acquire.'],
+    ['One-shot gate','var ready = new CountDownLatch(1);\n// Signaller: ready.countDown();\n// Worker:    ready.await();','Once opened, every current and future waiter may proceed. Choose this for a shared start signal.']]],
+  cancel: ['Request cooperative cancellation','',[
+    ['Direct thread','worker.interrupt();\nworker.join();','Use when you own the Thread. It must respond to interruption or check the interrupt flag.'],
+    ['Executor task','boolean requested = future.cancel(true);','For a Future returned by ExecutorService.submit. A successful cancellation can request interruption; completion of cleanup is a separate concern.']]],
+  switch: ['Turn a day into working hours','Day day = Day.SAT;',[
+    ['Conditional expression','int hours = day == Day.SAT ? 4 : 8;','Compact when the distinction really is Saturday versus everything else.'],
+    ['Exhaustive switch','int hours = switch (day) {\n    case MON, TUE -> 8;\n    case SAT -> 4;\n};','Choose this when a new enum constant should trigger a compiler reminder.']]],
+  records: ['Extract a value from a payment','Payment payment = new Cash(7);',[
+    ['instanceof with binding','int amount = payment instanceof Cash cash ? cash.amount() : 0;','Useful for one special case. All other types fall into the fallback.'],
+    ['Switch with a record pattern','int amount = switch (payment) {\n    case Cash(int n) -> n;\n    case Gift() -> 0;\n};','Useful when every permitted subtype needs a deliberate decision.']]],
+  sequenced: ['Read a list in reverse','var names = new ArrayList<>(List.of("A", "B"));',[
+    ['Backwards index','for (int i = names.size() - 1; i >= 0; i--) {\n    System.out.println(names.get(i));\n}','Use when you need the original index as well as the value.'],
+    ['Reversed view','for (var name : names.reversed()) System.out.println(name);','Java 21. Reads naturally and keeps the underlying order intact.']]],
+  gatherers: ['Split a list into consecutive pairs','var nums = List.of(1, 2, 3, 4, 5);',[
+    ['Index slices','for (int i = 0; i < nums.size(); i += 2) {\n    System.out.println(nums.subList(i, Math.min(i + 2, nums.size())));\n}','Works on older Java releases. Each subList is a view of the original list.'],
+    ['Window gatherer','nums.stream().gather(java.util.stream.Gatherers.windowFixed(2))\n    .forEach(System.out::println);','Java 24. Useful when input already arrives as a stream.']]],
+  compact: ['Print a one-line program','',[
+    ['Class-based entry point','class Main {\n    public static void main(String[] args) {\n        System.out.println("Java");\n    }\n}','Works with older JDKs and makes the application entry point explicit.'],
+    ['Compact source file','void main() { IO.println("Java"); }','Java 25. Useful for a small standalone program.']]],
+  constructors: ['Validate before passing a value to super','',[
+    ['Extract a static helper','CheckedBatch(List<String> rows) { super(checkedSize(rows)); }\nstatic int checkedSize(List<String> rows) {\n    if (rows.isEmpty()) throw new IllegalArgumentException();\n    return rows.size();\n}','Define these in the subclass. Works on earlier releases and allows reuse of the validation.'],
+    ['Use a constructor prologue','CheckedBatch(List<String> rows) {\n    if (rows.isEmpty()) throw new IllegalArgumentException();\n    super(rows.size());\n}','Java 25. Keeps a short validation beside the superclass call.']]],
+  scoped: ['Make a request ID available to a logger','',[
+    ['Pass a parameter','static void logRequest(String id) { System.out.println(id); }\n// Call: logRequest("req-7");','Prefer this when there are only a few calls and the dependency should be visible.'],
+    ['Bind a scoped value','ScopedValue.where(REQUEST, "req-7").run(() -> logRequest());','Java 25. Reuse the key and zero-argument logger from the program above when many nested calls need read-only context.']]],
+  http3: ['Choose the HTTP protocol preference','',[
+    ['Set a client default','var client = HttpClient.newBuilder()\n    .version(HttpClient.Version.HTTP_3).build();','Java 26. Use one preference across requests. Import java.net.http.HttpClient.'],
+    ['Set it on a request','var request = HttpRequest.newBuilder(URI.create("https://example.org"))\n    .version(HttpClient.Version.HTTP_3).build();','Use when one request needs its own preference. Import java.net.URI and the java.net.http request and client types.']]],
+  preview: ['Check whether an int fits a byte','int n = 300;',[
+    ['Explicit range','boolean fits = n >= Byte.MIN_VALUE && n <= Byte.MAX_VALUE;','Stable syntax, useful across releases.'],
+    ['Primitive type test','boolean fits = n instanceof byte;','Use the preview flags shown in this lesson. The test checks exact representability.']]]
+};
+
+function javaCompare(title, setup, choices) {
+  return '<section class="card"><h2>'+esc(title)+'</h2>' +
+    (setup ? '<p>Shared setup</p><pre class="codeblock"><code>'+highlight(setup)+'</code></pre>' : '') +
+    choices.map(([name,code,why])=>'<h3>'+esc(name)+'</h3><pre class="codeblock"><code>'+highlight(code)+'</code></pre><p>'+esc(why)+'</p>').join('')+'</section>';
 }
